@@ -55,17 +55,17 @@ tasks.register('copyDeps', Copy) {
     from configurations.runtimeClasspath
     into 'build/libs'
 }
-tasks.register('cleanBundle', Delete){
-    dependsOn tasks.jar
-        delete layout.buildDirectory.dir('classes'),
-               layout.buildDirectory.dir('generated'),
-               layout.buildDirectory.dir('resources'),
-               layout.buildDirectory.dir('tmp')
-    doLast {
-        file("Rogue Bundle").deleteDir()
-        layout.getBuildDirectory().get().asFile.renameTo(file("Rogue Bundle"))
-        layout.getBuildDirectory().get().asFile.deleteDir()
+tasks.register('cleanBundle', Sync){
+
+    from tasks.jar
+    from 'src/main/resources/images/rogue-launch.png'
+    into ('libs'){
+
+    from configurations.runtimeClasspath
+
     }
+    into layout.projectDirectory.dir('Rogue Bundle')
+
 }
 
 build.dependsOn copyDeps
