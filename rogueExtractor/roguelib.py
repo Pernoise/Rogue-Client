@@ -1,5 +1,6 @@
 import sys
 import py7zr
+import shutil
 import tempfile
 import argparse
 from pathlib import Path
@@ -29,35 +30,34 @@ def main():
         makeBundle()
         pass
 
-def Download():
-    pass
 
 def extractAndEliminate(bundlePath):
     pass
 
-def Link():
-    pass
 
 def makeBundle():
-    if Path(baseDir/"Rogue Bundle.bundol").exists():
-        print("'Rogue Bundle.bundol' already exists. Aborting.")
+    bundleOut = Path(baseDir/"Rogue Bundle.bundol")
+    bundlePath = Path(baseDir/"Bundle")
+    if bundleOut.exists():
+        print(f"{bundleOut} already exists. Aborting.")
         sys.exit(1)
-    if Path(baseDir/"Bundle").exists():
+    if bundlePath.exists():
         print("Making a compressed bundle...")
-        with tempfile.TemporaryDirectory() as tmp:
-            with py7zr.SevenZipFile(Path(baseDir/tmp/"Rogue Bundle.7z"), "w") as archive:
-                archive.writeall(Path(baseDir/"Bundle"))
+        with tempfile.TemporaryDirectory(dir=baseDir) as tmp:
+            tempArchive = Path(baseDir/tmp/"Rogue Bundle.7z")
+            with py7zr.SevenZipFile(tempArchive, "w") as archive:
+                archive.writeall(bundlePath)
             print("Compression finished. Renaming and moving bytes...")
-            with open(Path(baseDir/tmp/"Rogue Bundle.7z"), "rb") as f:
+            with open(tempArchive, "rb") as f:
                 data = f.read()
             header = data[:32]
             body = data[32:]
-            with open(Path(baseDir/"Rogue Bundle.bundol"), "wb") as f:
+            with open(bundleOut, "wb") as f:
                 f.write(body)
                 f.write(header)
-            print("Bytes moved! Rogue Bundle.bundol is in:" + str(Path(baseDir/"Rogue Bundle.bundol")))
+            print(f"Bytes moved! Rogue Bundle.bundol is in: {bundleOut}")
     else:
-        print("Bundle directory missing. Make sure that there is a directory named 'Bundle'.")
+        print("Bundle directory missing. Make sure that there is a directory named 'Bundle' next to the script.")
         print("Aborting.")
         sys.exit(1)
 
