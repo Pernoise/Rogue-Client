@@ -47,13 +47,10 @@ def makeBundle():
             with py7zr.SevenZipFile(tempArchive, "w") as archive:
                 archive.writeall(bundlePath)
             print("Compression finished. Renaming and moving bytes...")
-            with open(tempArchive, "rb") as f:
-                data = f.read()
-            header = data[:32]
-            body = data[32:]
-            with open(bundleOut, "wb") as f:
-                f.write(body)
-                f.write(header)
+            with open(tempArchive, "rb") as src, open(bundleOut, "wb") as dist:
+                header = src.read(32)
+                shutil.copyfileobj(src, dist)
+                dist.write(header)
             print(f"Bytes moved! Rogue Bundle.bundol is in: {bundleOut}")
     else:
         print("Bundle directory missing. Make sure that there is a directory named 'Bundle' next to the script.")
