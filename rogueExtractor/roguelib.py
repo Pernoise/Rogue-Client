@@ -1,3 +1,4 @@
+import os
 import sys
 import py7zr
 import shutil
@@ -31,8 +32,24 @@ def main():
         print("Proceeding...")
 
 def extractAndEliminate(bundlePath):
-    pass
-
+    size = bundlePath.stat().st_size
+    with tempfile.TemporaryDirectory(dir=baseDir) as tmp:
+        zipDest = Path(tmp) / "Rogue Bundle.7z"
+        with open(bundlePath, "rb") as bundle, open(zipDest, "wb") as out:
+            bundle.seek(size-32)
+            header = bundle.read(32)
+            out.write(header)
+            bundle.seek(0)
+            remaining = size-32
+            while remaining > 0:
+                chunk = bundle.read(min(1024*1024, remaining))
+                if not chunk:
+                    break
+                out.write(chunk)
+                remaining -= len(chunk)
+        with py7zr.SevenZipFile(zipDest) as archive:
+            archive.extractall(baseDir/"Bundle")
+    os.remove(bundlePath)
 
 def makeBundle():
     bundleOut = baseDir/"Rogue Bundle.bundol"
@@ -43,7 +60,7 @@ def makeBundle():
     if bundlePath.is_dir():
         print("Making a compressed bundle...")
         with tempfile.TemporaryDirectory(dir=baseDir) as tmp:
-            tempArchive = Path(baseDir/tmp/"Rogue Bundle.7z")
+            tempArchive = Path(tmp) / "Rogue Bundle.7z"
             with py7zr.SevenZipFile(tempArchive, "w") as archive:
                 archive.writeall(bundlePath)
             print("Compression finished. Renaming and moving bytes...")
