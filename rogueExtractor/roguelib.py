@@ -4,17 +4,27 @@ import py7zr
 import shutil
 import tempfile
 import argparse
+import platform
 from pathlib import Path
 
-# This is a python script that handles large tasks and a few common variables for the rogue installer. The main script handles UI.
-# devnote: rewrite the script with less sys.exit forces, and rewrite it in a modular way to make it function well with the UI.
+# This is a python script that handles large tasks and a few common variables for the rogue installer. The main script handles UI. This script is supposed to work on Linux, Windows, and macOS.
+# devNote: rewrite the script with less sys.exit forces, and rewrite it in a modular way to make it function well with the UI.
+# devNote: please don't be stupid, farlax- look at all of the possible file write errors that can happen and create compromises. look at all the error possibilities and fix em.
+# devNote: don't forget to add comments explaining the code
+# What are you? AN IDIOT SANDWICH, CHEF.
 
 baseDir = Path(__file__).parent
 homeDir = Path.home()
 debugLevel = 0
+OS = platform.system()
 
+# Init variables
+if platform.system() == "Darwin":
+    OS = "MacOS"
 if getattr(sys, 'frozen', False):
     baseDir = Path(sys.executable).parent
+
+# devNote: don't forget to test all of these processes seperately.
 
 def main():
     argparser = argparse.ArgumentParser(prog="roguelib")
@@ -23,15 +33,16 @@ def main():
     print("Roguelib initialized. Arguments: " + str(arguments))
     if arguments.makeBundle:
         makeBundle()
-        pass
+        return
     abort = input("Enter anything to abort the installation, 1 to proceed.\n")
     if abort != "1":
         print("Aborting...")
         sys.exit(0)
     else:
         print("Proceeding...")
+    extractAndEliminate(Path(baseDir/"Rogue Bundle.bundol"), Path(baseDir))
 
-def extractAndEliminate(bundlePath):
+def extractAndEliminate(bundlePath, outPath):
     size = bundlePath.stat().st_size
     with tempfile.TemporaryDirectory(dir=baseDir) as tmp:
         zipDest = Path(tmp) / "Rogue Bundle.7z"
@@ -48,8 +59,14 @@ def extractAndEliminate(bundlePath):
                 out.write(chunk)
                 remaining -= len(chunk)
         with py7zr.SevenZipFile(zipDest) as archive:
-            archive.extractall(baseDir/"Bundle")
+            archive.extractall(outPath)
     os.remove(bundlePath)
+
+def linkAliases(bundlePath, globalInstall = False):
+    linuxLocalApps = homeDir/".local"/"share"/"applications"
+    osxLocalApps = homeDir/"Applications"
+    windowsLocalApps = Path(os.environ.get("LOCALAPPDATA")) / "Programs"
+    pass
 
 def makeBundle():
     bundleOut = baseDir/"Rogue Bundle.bundol"
@@ -62,7 +79,7 @@ def makeBundle():
         with tempfile.TemporaryDirectory(dir=baseDir) as tmp:
             tempArchive = Path(tmp) / "Rogue Bundle.7z"
             with py7zr.SevenZipFile(tempArchive, "w") as archive:
-                archive.writeall(bundlePath)
+                archive.writeall(bundlePath, arcname="Rogue Bundle")
             print("Compression finished. Renaming and moving bytes...")
             with open(tempArchive, "rb") as src, open(bundleOut, "wb") as dist:
                 header = src.read(32)
