@@ -20,28 +20,27 @@ def main():
     argparser.add_argument("--makeBundle", "-mb", action="store_true", help="Builds a compressed bundle with 7z.")
     arguments = argparser.parse_args()
     print("Roguelib initialized. Arguments: " + str(arguments))
-    abort = input("Enter anything to abort the installation, 1 to proceed.")
+    if arguments.makeBundle:
+        makeBundle()
+        pass
+    abort = input("Enter anything to abort the installation, 1 to proceed.\n")
     if abort != "1":
         print("Aborting...")
         sys.exit(0)
     else:
         print("Proceeding...")
-    if arguments.makeBundle:
-        makeBundle()
-        pass
-
 
 def extractAndEliminate(bundlePath):
     pass
 
 
 def makeBundle():
-    bundleOut = Path(baseDir/"Rogue Bundle.bundol")
-    bundlePath = Path(baseDir/"Bundle")
+    bundleOut = baseDir/"Rogue Bundle.bundol"
+    bundlePath = baseDir/"Bundle"
     if bundleOut.exists():
         print(f"{bundleOut} already exists. Aborting.")
         sys.exit(1)
-    if bundlePath.exists():
+    if bundlePath.is_dir():
         print("Making a compressed bundle...")
         with tempfile.TemporaryDirectory(dir=baseDir) as tmp:
             tempArchive = Path(baseDir/tmp/"Rogue Bundle.7z")
@@ -71,8 +70,7 @@ def getResourcePath(relativePath):
 
     path = basePath /"resources"/ relativePath
     if not path.exists():
-        print(f"Resource fetch failed! Missing resource: {relativePath}")
-        raise FileNotFoundError
+        raise FileNotFoundError(f"Resource fetch failed! Missing resource: {relativePath}")
     else:
         return path
 
