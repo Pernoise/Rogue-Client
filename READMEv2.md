@@ -4,7 +4,7 @@
 
 # Rogue Client
 
-A modern, lightweight Minecraft launcher built with JavaFX.
+A modern, lightweight Minecraft launcher built with JavaFX. <br>
 https://rogue.pernoise.workers.dev/
 
 ![Java](https://img.shields.io/badge/Java-22-red)
