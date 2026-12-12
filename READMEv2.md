@@ -101,7 +101,7 @@ Rogue Client is distributed under the **Rogue Client License**.
 
 All rights reserved.
 
-Please read the `LICENSE` and `TERMS_OF_SERVICE.md` files before downloading, viewing, using, or interacting with any part of this project.
+Please read the [LICENSE](LICENSE) and [TERMS_OF_SERVICE.md](TERMS_OF_SERVICE.md) files before downloading, viewing, using, or interacting with any part of this project.
 
 ---
 
