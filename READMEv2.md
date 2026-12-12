@@ -34,6 +34,7 @@ We are also working on a way to install rogue.
 ## User Interface
 
 ![](src/main/resources/images/M1.png)
+![](src/main/resources/images/M2.png)
 
 
 # Features
