@@ -4,14 +4,16 @@
 
 # Rogue Client
 
-A modern, lightweight Minecraft launcher built with JavaFX.
+A modern, lightweight Minecraft launcher + client, built with JavaFX. <br>
+
+<a href="https://github.com/Pernoise/Rogue-Client/releases/latest"><b>Download</b></a> ·
+<a href="https://rogue.pernoise.workers.dev/"><b>Website</b></a> ·
+<a href="https://discord.com/invite/urHfdFdsbh"><b>Discord</b></a>
 
 ![Java](https://img.shields.io/badge/Java-22-red)
 ![JavaFX](https://img.shields.io/badge/JavaFX-22-blue)
 ![Platform](https://img.shields.io/badge/Platform-Windows%20%7C%20Linux-success)
-![Status](https://img.shields.io/badge/Status-Release-brightgreen)
 
-Rogue Client is a modern Minecraft launcher focused on performance, simplicity, and a clean user experience.
 
 </div>
 
@@ -19,76 +21,38 @@ Rogue Client is a modern Minecraft launcher focused on performance, simplicity, 
 
 ## About
 
-Rogue Client is an independently developed Minecraft launcher created by **Pernoise**.
+Rogue Client is a minecraft launcher project, developed by **Syndicate Software.**
 
-Built entirely with **Java** and **JavaFX**, Rogue Client is designed to provide a clean, responsive, and lightweight experience without sacrificing modern functionality. The project supports Microsoft and Ely.by authentication, Discord Rich Presence, multiple Minecraft versions, and continues to evolve with new features and improvements.
-
----
-
-# Gallery
-
-## Launcher
-
-![Launcher](src/main/resources/images/launcher-layout.png)
+Built with **Java** and **JavaFX**, Rogue Client is designed to give a clean, responsive, and lightweight experience without sacrificing modern functionality. The project is being actively maintained.
 
 ---
+# Download
 
-## Account Manager
+Opening Rogue Client is straightforward, just download the executable from the [releases page](https://github.com/Pernoise/Rogue-Client/releases/latest). 
 
-![Account Manager](src/main/resources/images/account.png)
+For Linux users - _**RogueClient-x.x.x-x86_64.AppImage**_ , and for 
 
----
+For Windows users -  _**RogueClient-x.x.x-Setup.exe**_
 
-## Splash Screen
 
-![Splash Screen](src/main/resources/images/splashscreen.png)
 
----
+## User Interface
 
-## About & Credits
+![Image containing UI screenshots](src/main/resources/images/M1.png)
+![Image containing more UI screenshots](src/main/resources/images/M2.png)
 
-![About & Credits](src/main/resources/images/about-and-credits.png)
-
----
-
-## Customization Settings
-
-![Customization Settings](src/main/resources/images/customization-settings.png)
-
----
-
-## Dev Tools
-
-![Dev Tools](src/main/resources/images/devtools.png)
-
----
-
-## Launch Settings
-
-![Launch Settings](src/main/resources/images/launch-settings.png)
-
----
-
-## Login
-
-![Login](src/main/resources/images/login.png)
-
----
-
-## Skin Manager
-
-![Skin Manager](src/main/resources/images/skin-manager.png)
-
----
 
 # Features
 
-### Modern Interface
+### Launcher
 
-- Clean JavaFX user interface
-- Minimalist dark theme
-- Responsive layout
-- Lightweight design
+- Clean, modern, and completely customizable JavaFX user interface
+- Minecraft version selection
+- Discord Rich Presence
+- Cross-platform support
+- Fast startup
+- Performance-focused architecture
+- Forge and Fabric support
 
 ### Authentication
 
@@ -97,49 +61,7 @@ Built entirely with **Java** and **JavaFX**, Rogue Client is designed to provide
 - Multiple saved accounts
 - Local account management
 
-### Launcher
-
-- Minecraft version selection
-- Built-in news panel
-- Discord Rich Presence
-- Cross-platform support
-- Fast startup
-- Performance-focused architecture
-
----
-
-# Roadmap
-
-## Completed
-
-- [x] JavaFX launcher
-- [x] Custom launcher interface
-- [x] Splash screen
-- [x] Microsoft authentication
-- [x] Ely.by authentication
-- [x] Multiple account management
-- [x] Discord Rich Presence
-- [x] News panel
-- [x] Minecraft version selection
-- [x] Improved Microsoft authentication
-- [x] Faster launcher startup
-- [x] Automatic Java installation
-- [x] Improved download manager
-- [x] Better launcher settings
-- [x] Crash reporting
-- [x] General performance improvements
-- [x] Automatic launcher updates
-- [x] Fabric installation
-- [x] Forge installation
-- [x] Instance management
-- [x] Built-in log viewer
-- [x] Additional quality-of-life improvements
-
----
-
-## Planned
-
-- [ ] Mod management
+*Coming next: Mod management*
 
 ---
 
@@ -161,70 +83,21 @@ Please refer to the **LICENSE** and **TERMS_OF_SERVICE.md** files for the comple
 
 ---
 
-# Reporting Issues
+## License
 
-If you encounter a bug or unexpected behavior, please open a ticket in the discord including:
+The source is viewable for transparency, but Rogue Client is **not open source**. 
 
-- Rogue Client version
-- Operating system
-- Steps to reproduce
-- Screenshots (if applicable)
-- Crash logs (if available)
-
-Feature suggestions are also welcome.
-
----
-
-# Frequently Asked Questions
-
-### Is Rogue Client open source?
-
-No.
-
-The repository may be publicly viewable for transparency, but the project is **not open source**. Please refer to the LICENSE file for the permissions and restrictions.
-
----
-
-### Which operating systems are supported?
-
-- Windows
-- Linux
-
----
-
-### Which account types are supported?
-
-- Microsoft
-- Ely.by
-
----
-
-### Is Rogue Client finished?
-
-Rogue Client has graduated out of beta and is now in full release. Development continues, with new features and improvements planned for future updates.
-
----
-
-# License
-
-Rogue Client is distributed under the **Rogue Client License**.
-
-All rights are reserved.
-
-Please read the `LICENSE` and `TERMS_OF_SERVICE.md` files before downloading, viewing, using, or interacting with any part of this project.
-
----
+**You may not compile, modify, fork, redistribute or reuse any part of it.** See [LICENSE](LICENSE) and [TERMS_OF_SERVICE.md](TERMS_OF_SERVICE.md) for the full terms.
 
 <div align="center">
 
 ### Rogue Client
 
-Developed by **Pernoise**
+Developed by **Syndicate Software**
 
 © 2026 Pernoise. All rights reserved.
 
 If you enjoy Rogue Client, consider leaving the repository a ⭐.
 
 </div>
-Join the community:
-https://discord.com/invite/urHfdFdsbh
+
