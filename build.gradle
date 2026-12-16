@@ -40,7 +40,7 @@ dependencies {
 }
 
 jar {
-    archiveFileName = "RogueClient-${project.version}.jar"
+    archiveFileName = "RogueClient.jar"
     destinationDirectory = layout.getBuildDirectory()
     manifest {
         attributes(

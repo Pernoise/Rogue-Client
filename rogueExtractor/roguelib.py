@@ -11,36 +11,70 @@ from pathlib import Path
 # devNote: rewrite the script with less sys.exit forces, and rewrite it in a modular way to make it function well with the UI.
 # devNote: please don't be stupid, farlax- look at all of the possible file write errors that can happen and create compromises. look at all the error possibilities and fix em.
 # devNote: don't forget to add comments explaining the code
+# devNote: don't forget to fix the bundle paths.
 # What are you? AN IDIOT SANDWICH, CHEF.
 
 baseDir = Path(__file__).parent
 homeDir = Path.home()
 debugLevel = 0
+localInstall = True
 OS = platform.system()
+clientDir = homeDir / "Rogue Client"
+aliasDir = homeDir/"Applications"
 
-# Init variables
-if platform.system() == "Darwin":
-    OS = "MacOS"
+#Arguments
+argparser = argparse.ArgumentParser(prog="roguelib")
+argparser.add_argument("--makeBundle", "-mb", action="store_true", help="Builds a compressed bundle with 7z.")
+argparser.add_argument("--globalInstall", "-gi", action="store_true", help="Installs Rogue Client globally.")
+arguments = argparser.parse_args()
+
+if arguments.globalInstall:
+    localInstall = False
+
+if OS == "Windows":
+    if localInstall:
+        localAppData = Path(os.environ["LOCALAPPDATA"])
+        appData = Path(os.environ["APPDATA"])
+        clientDir = localAppData / "Programs" / "Rogue Client"
+        aliasDir = appData / "Microsoft" / "Windows" / "Start Menu" / "Programs"
+    else:
+        programFiles = Path(os.environ["PROGRAMFILES"])
+        programData = Path(os.environ["PROGRAMDATA"])
+        clientDir = programFiles / "Rogue Client"
+        aliasDir = programData / "Microsoft" / "Windows" / "Start Menu" / "Programs"
+if OS == "Linux":
+    if localInstall:
+        clientDir = homeDir / ".local/share/Rogue Client"
+        aliasDir = homeDir / ".local/share/applications"
+    else:
+        clientDir = Path("/usr") / "share" / "Rogue Client"
+        aliasDir = Path("/usr") / "share" / "applications"
+if OS == "Darwin":
+    if localInstall:
+        clientDir = homeDir / "Applications" / "Rogue Client"
+        aliasDir = homeDir / "Applications"
+    else:
+        clientDir = Path("/Applications") / "Rogue Client"
+        aliasDir = Path("/Applications")
+
 if getattr(sys, 'frozen', False):
     baseDir = Path(sys.executable).parent
 
 # devNote: don't forget to test all of these processes seperately.
 
 def main():
-    argparser = argparse.ArgumentParser(prog="roguelib")
-    argparser.add_argument("--makeBundle", "-mb", action="store_true", help="Builds a compressed bundle with 7z.")
-    arguments = argparser.parse_args()
     print("Roguelib initialized. Arguments: " + str(arguments))
-    if arguments.makeBundle:
-        makeBundle()
-        return
-    abort = input("Enter anything to abort the installation, 1 to proceed.\n")
+    abort = input("Enter anything to abort the script, 1 to proceed.\n")
     if abort != "1":
         print("Aborting...")
         sys.exit(0)
     else:
         print("Proceeding...")
+    if arguments.makeBundle:
+        makeBundle()
+        return
     extractAndEliminate(Path(baseDir/"Rogue Bundle.bundol"), Path(baseDir))
+    linkAliases(baseDir/"Rogue Bundle.bundol")
 
 def extractAndEliminate(bundlePath, outPath):
     size = bundlePath.stat().st_size
@@ -62,19 +96,29 @@ def extractAndEliminate(bundlePath, outPath):
             archive.extractall(outPath)
     os.remove(bundlePath)
 
-def linkAliases(bundlePath, globalInstall = False):
-    linuxLocalApps = homeDir/".local"/"share"/"applications"
-    osxLocalApps = homeDir/"Applications"
-    windowsLocalApps = Path(os.environ.get("LOCALAPPDATA")) / "Programs"
+def linkAliases(bundlePath):
     pass
 
 def makeBundle():
+    bundleFolders = ["libs"]
+    bundleFiles = ["RogueClient.jar", "rogue_launch.png", "Rogue Client.desktop", "Rogue Client.lnk"]
     bundleOut = baseDir/"Rogue Bundle.bundol"
     bundlePath = baseDir/"Bundle"
     if bundleOut.exists():
         print(f"{bundleOut} already exists. Aborting.")
-        sys.exit(1)
+        sys.exit(0)
     if bundlePath.is_dir():
+        # Check for required files and folders
+        for folder in bundleFolders:
+            if not (bundlePath/ folder).exists():
+                print(f"{folder} folder is missing! For the installer to unbundle and install the bundle, having the folder {folder} is optimal.")
+        for file in bundleFiles:
+            if not (bundlePath/ file).exists():
+                if file == "RogueClient.jar":
+                    print("The bundle folder doesn't have the required jar file! Aborting.")
+                    sys.exit(0)
+                else:
+                    print(f"File {file} missing! For the installer to unbundle and install the bundle, having the file {file} is optimal")
         print("Making a compressed bundle...")
         with tempfile.TemporaryDirectory(dir=baseDir) as tmp:
             tempArchive = Path(tmp) / "Rogue Bundle.7z"
@@ -89,13 +133,13 @@ def makeBundle():
     else:
         print("Bundle directory missing. Make sure that there is a directory named 'Bundle' next to the script.")
         print("Aborting.")
-        sys.exit(1)
+        sys.exit(0)
 
 # Returns a formatted string that points to assets/resources.
 def getResourcePath(relativePath):
     # Checks if this is running as an executable or a plain py file
     if getattr(sys, 'frozen', False):
-        basePath = Path(sys._MEIPASS)
+        basePath = Path(getattr(sys, "_MEIPASS"))
     else:
         basePath = Path(__file__).parent
 
