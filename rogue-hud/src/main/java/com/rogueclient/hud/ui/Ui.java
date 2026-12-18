@@ -50,6 +50,9 @@ public final class Ui {
     public void fill(int x1, int y1, int x2, int y2, int argb) { if (!dry) c.fillRect(x1, y1, x2, y2, argb); }
     public void card(int x, int y, int w, int h, int r, int bg, int border) { rect(x, y, w, h, r, bg); outline(x, y, w, h, r, border); }
 
+    public void image(String name, int x, int y, int w, int h) { if (!dry) c.drawImage(name, x, y, w, h); }
+    public void player(int x1, int y1, int x2, int y2, int size) { if (!dry) c.drawPlayer(x1, y1, x2, y2, size, mx, my); }
+
     public void text(String s, int x, int y, int argb) { if (!dry) c.drawText(s, x, y, argb, false, false, false); }
     public void bold(String s, int x, int y, int argb) { if (!dry) c.drawText(s, x, y, argb, false, true, false); }
     public int width(String s) { return c.textWidth(s, false, false); }

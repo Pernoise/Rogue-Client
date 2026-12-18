@@ -28,6 +28,10 @@ public class ConfigSmokeTest {
         check((Integer) m2.globalStyle().get(StyleKey.CORNER_RADIUS) == 8, "global style persists");
         check(!m2.isDirty(), "freshly loaded config is not dirty");
 
+        m1.setShowCharacter(false); new HudConfig(f, m1).save();
+        HudManager mc2 = fresh(); new HudConfig(f, mc2).load();
+        check(!mc2.showCharacter(), "showCharacter persists");
+
         // missing + invalid + unknown
         Files.writeString(f, "{\"configVersion\":1,\"global\":{\"bgOpacity\":\"oops\",\"padding\":999,\"futureKey\":5},"
             + "\"modules\":{\"fps\":{\"x\":\"abc\",\"enabled\":\"yes\",\"style\":{\"textColor\":\"#GGGGGG\"}},"

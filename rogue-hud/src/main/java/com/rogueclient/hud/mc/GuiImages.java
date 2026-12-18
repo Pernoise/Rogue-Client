@@ -1,0 +1,26 @@
+package com.rogueclient.hud.mc;
+
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gl.RenderPipelines;
+import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.gui.screen.ingame.InventoryScreen;
+import net.minecraft.util.Identifier;
+
+/** The two non-text draw calls the menu needs (a bundled image and the player model), isolated for easy version fixes. */
+final class GuiImages {
+    private static final Identifier LOGO = Identifier.of("rogueclient_hud", "textures/gui/logo.png");
+    private static final int LOGO_PX = 96;
+
+    private GuiImages() {}
+
+    static void image(DrawContext ctx, String name, int x, int y, int w, int h) {
+        if (!"logo".equals(name)) return;
+        ctx.drawTexture(RenderPipelines.GUI_TEXTURED, LOGO, x, y, 0f, 0f, w, h, LOGO_PX, LOGO_PX, LOGO_PX, LOGO_PX);
+    }
+
+    static void player(DrawContext ctx, int x1, int y1, int x2, int y2, int size, float mouseX, float mouseY) {
+        MinecraftClient mc = MinecraftClient.getInstance();
+        if (mc.player == null) return;
+        InventoryScreen.drawEntity(ctx, x1, y1, x2, y2, size, 0.0625F, mouseX, mouseY, mc.player);
+    }
+}

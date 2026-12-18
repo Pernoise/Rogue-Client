@@ -1,6 +1,7 @@
 package com.rogueclient.hud.ui;
 
 import com.rogueclient.hud.style.HudColors;
+import com.rogueclient.hud.style.HudFonts;
 import com.rogueclient.hud.style.StyleKey;
 import com.rogueclient.hud.style.StyleValues;
 
@@ -26,6 +27,7 @@ public final class StyleEditor {
         y = floatRow(ui, id, x, y, w, target, parent, StyleKey.SCALE, "Scale", 0.05, "%.2fx");
 
         y = header(ui, "TEXT", x, y, w);
+        y = fontRow(ui, x, y, w, target, parent);
         y = colorRow(ui, id, x, y, w, target, parent, StyleKey.TEXT_COLOR, "Text color");
         y = floatRow(ui, id, x, y, w, target, parent, StyleKey.TEXT_SCALE, "Text size", 0.05, "%.2fx");
         y = boolRow(ui, x, y, w, target, parent, StyleKey.TEXT_SHADOW, "Text shadow");
@@ -80,6 +82,19 @@ public final class StyleEditor {
 
     // ---- rows ----
 
+    /** Font choice: click to cycle through the available fonts. */
+    private int fontRow(Ui ui, int x, int y, int w, StyleValues t, StyleValues p) {
+        ui.text("Font", x, y + 4, Palette.TEXT);
+        int right = inheritCell(ui, x, y, w, t, p, StyleKey.FONT);
+        String cur = (String) effective(StyleKey.FONT, t, p);
+        String label = cur.equals(HudFonts.LAUNCHER) ? "Launcher (JetBrains Mono)" : "Minecraft";
+        if (ui.button(right - 130, y, 130, 14, label, Ui.ButtonKind.NORMAL)) {
+            int i = HudFonts.ALL.indexOf(cur);
+            t.set(StyleKey.FONT, HudFonts.ALL.get((i + 1) % HudFonts.ALL.size()));
+        }
+        return y + ROW;
+    }
+
     private int boolRow(Ui ui, int x, int y, int w, StyleValues t, StyleValues p, StyleKey k, String label) {
         ui.text(label, x, y + 4, Palette.TEXT);
         int right = inheritCell(ui, x, y, w, t, p, k);
@@ -112,10 +127,22 @@ public final class StyleEditor {
     }
 
     private int colorRow(Ui ui, String id, int x, int y, int w, StyleValues t, StyleValues p, StyleKey k, String label) {
-        ui.text(label, x, y + 4, Palette.TEXT);
-        int right = inheritCell(ui, x, y, w, t, p, k);
+        int right = inheritCellPre(ui, x, y, w, t, p, k);
         int cur = (Integer) effective(k, t, p);
-        String key = id + k.json;
+        return pickerRow(ui, id + k.json, x, y, w, right, label, cur, v -> t.set(k, v));
+    }
+
+    /** Draws the inherit cell for a colour row first so the picker can use the remaining width. */
+    private static int inheritCellPre(Ui ui, int x, int y, int w, StyleValues t, StyleValues p, StyleKey k) {
+        return inheritCell(ui, x, y, w, t, p, k);
+    }
+
+    /**
+     * Colour row: label, hex text and a swatch; clicking the swatch opens preset colours + RGB sliders.
+     * Shared by style keys and colour options. {@code right} is the x where controls must end.
+     */
+    public int pickerRow(Ui ui, String key, int x, int y, int w, int right, String label, int cur, java.util.function.IntConsumer set) {
+        ui.text(label, x, y + 4, Palette.TEXT);
         boolean open = openPickers.contains(key);
 
         int sx = right - 22;
@@ -126,30 +153,29 @@ public final class StyleEditor {
         y += ROW;
         if (!open) return y;
 
-        // Preset strip
         int px = x + 8;
         for (int i = 0; i < PRESETS.length; i++) {
             int cx = px + i * 14;
             boolean sel = PRESETS[i] == cur;
             ui.rect(cx, y + 1, 11, 11, 2, 0xFF000000 | PRESETS[i]);
             ui.outline(cx, y + 1, 11, 11, 2, sel ? Palette.SELECT : ui.hover(cx, y + 1, 11, 11) ? Palette.BORDER_HOVER : Palette.BORDER);
-            if (ui.hover(cx, y + 1, 11, 11) && ui.pressed) t.set(k, PRESETS[i]);
+            if (ui.hover(cx, y + 1, 11, 11) && ui.pressed) set.accept(PRESETS[i]);
         }
         y += 15;
 
-        // RGB sliders
         String[] names = {"R", "G", "B"};
         int[] shift = {16, 8, 0};
         int newColor = cur;
+        int sw = Math.max(60, Math.min(150, w - 70));
         for (int i = 0; i < 3; i++) {
             int comp = (cur >> shift[i]) & 0xFF;
             ui.text(names[i], px, y + 2, Palette.TEXT_DIM);
-            double v = ui.slider(key + "#" + i, px + 12, y, Math.min(150, w - 70), comp, 0, 255, 1);
-            ui.text(Integer.toString((int) Math.round(v)), px + 12 + Math.min(150, w - 70) + 8, y + 2, Palette.TEXT_DIM);
+            double v = ui.slider(key + "#" + i, px + 12, y, sw, comp, 0, 255, 1);
+            ui.text(Integer.toString((int) Math.round(v)), px + 12 + sw + 8, y + 2, Palette.TEXT_DIM);
             newColor = (newColor & ~(0xFF << shift[i])) | (((int) Math.round(v) & 0xFF) << shift[i]);
             y += 13;
         }
-        if (newColor != cur) t.set(k, newColor);
+        if (newColor != cur) set.accept(newColor);
         return y + 3;
     }
 }

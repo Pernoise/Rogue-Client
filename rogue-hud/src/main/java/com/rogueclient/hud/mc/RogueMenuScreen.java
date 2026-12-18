@@ -34,10 +34,18 @@ public final class RogueMenuScreen extends Screen {
         return controller;
     }
 
+    private boolean started;
+
     @Override
     protected void init() {
-        // Always start in the normal window (Client page), not in a stale editor session.
-        controller().closeEditor();
+        // Right Shift lands on the layout editor (like Lunar). init() also runs on window resize; only start once.
+        if (!started) { started = true; controller().openEditor(null); }
+        HudManager.get().setPreview(true); // modules show sample content while the menu is open
+    }
+
+    @Override
+    public void removed() {
+        HudManager.get().setPreview(false);
     }
 
     @Override

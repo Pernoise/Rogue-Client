@@ -11,6 +11,9 @@ public class MenuSmokeTest {
 
     static class Rec implements UiCanvas {
         List<Object[]> texts = new ArrayList<>(); int clipDepth = 0, maxDepth = 0; int fills = 0;
+        List<String> images = new ArrayList<>(); int players = 0;
+        public void drawImage(String n, int x, int y, int w, int h) { images.add(n); }
+        public void drawPlayer(int a, int b, int c, int d, int sz, float mx, float my) { players++; }
         public void fillRect(int a, int b, int c, int d, int e) { fills++; }
         public int textWidth(String s, boolean b, boolean i) { return s.length() * 6; }
         public int lineHeight() { return 9; }
@@ -133,39 +136,94 @@ public class MenuSmokeTest {
         hud.resetGlobalStyle();
         check(hud.module("cps").style(hud.globalStyle()).bgColor == 0x080404, "reset global style restores the theme");
 
-        // ---- editor ----
+        // ---- editor (Lunar-style layout mode) ----
         menu.selectPage(0); r = frame(0, 0, false);
-        int[] edit = r.find("Edit layout", 0); click(edit[0] + 2, edit[1] + 2);
-        check(menu.mode() == MenuController.Mode.EDITOR, "Edit layout enters the editor");
+        int[] edit = r.find("Layout", 0); click(edit[0] + 2, edit[1] + 2);
+        check(menu.mode() == MenuController.Mode.EDITOR, "Layout button enters the editor");
         renderHud();
         r = frame(0, 0, false);
-        check(r.has("Done") && r.has("Drag a panel to move it. Scroll over it to resize. Click a chip to select."), "editor bar shown");
+        check(r.has("Client") && r.has("Settings") && r.has("About") && r.has("Links"), "layout mode: slim top toolbar with the menu pages");
+        check(!r.has("Done") && !r.has("Clock") && !r.has("CPS"), "layout mode: no big bottom bar / module chips");
+        check(r.has("Drag to move   Scroll to resize   Esc to close"), "layout mode shows a one-line hint");
         int[] b = hud.module("fps").bounds.clone();
         int cx = b[0] + b[2] / 2, cy = b[1] + b[3] / 2;
         frame(cx, cy, false); frame(cx, cy, true); frame(cx + 100, cy + 60, true); frame(cx + 100, cy + 60, false);
         check(Math.abs(fps.getX() - (b[0] + 100)) <= 6 && Math.abs(fps.getY() - (b[1] + 60)) <= 6, "dragging moves the module: (" + fps.getX() + "," + fps.getY() + ")");
-        // snap to screen edge
         renderHud(); b = hud.module("fps").bounds.clone(); cx = b[0] + b[2] / 2; cy = b[1] + b[3] / 2;
         frame(cx, cy, false); frame(cx, cy, true); frame(cx - 101, cy - 60, true); frame(cx - 101, cy - 60, false);
         check(fps.getX() == 0 && fps.getY() == 0, "drag near the screen edge snaps to it: (" + fps.getX() + "," + fps.getY() + ")");
-        // scale via wheel
         renderHud(); b = hud.module("fps").bounds.clone();
         menu.addWheel(2); frame(b[0] + 2, b[1] + 2, false);
         check(fps.overrides().has(StyleKey.SCALE) && (Float) fps.overrides().get(StyleKey.SCALE) > 1.0f, "mouse wheel over a panel scales it: " + fps.overrides().get(StyleKey.SCALE));
+
+        // selecting shows the small floating bar
+        fps.setPosition(100, 120); fps.overrides().clear(StyleKey.SCALE); renderHud(); b = hud.module("fps").bounds.clone();
+        frame(b[0] + 3, b[1] + 3, false); frame(b[0] + 3, b[1] + 3, true); frame(b[0] + 3, b[1] + 3, false);
         r = frame(0, 0, false);
-        check(r.has("Reset position") && r.has("Reset settings") && r.has("Settings"), "selected module shows its actions in the bar");
-        // chip dot enables a disabled module
-        HudModule clock = hud.module("clock"); check(!clock.isEnabled(), "clock disabled by default");
-        r = frame(0, 0, false); int[] ck = r.find("Clock", 0); click(ck[0] - 12, ck[1] + 3);
-        check(clock.isEnabled(), "clicking a chip's dot enables the module");
-        // reset position from bar
-        r = frame(0, 0, false); int[] rp = r.find("Reset position", 0); click(rp[0] + 2, rp[1] + 2);
-        check(fps.getX() == 4 && fps.getY() == 4, "bar 'Reset position' works");
-        // settings jump
-        r = frame(0, 0, false); int[] sj = r.find("Settings", 0); click(sj[0] + 2, sj[1] + 2);
-        check(menu.mode() == MenuController.Mode.WINDOW && menu.pageIndex() == 0, "bar 'Settings' returns to the Client page");
-        menu.openEditor(null); r = frame(0, 0, false); int[] dn = r.find("Done", 0); click(dn[0] + 2, dn[1] + 2);
-        check(menu.mode() == MenuController.Mode.WINDOW, "Done leaves the editor");
+        check(r.has("Reset") && r.has("Disable") && r.has("Settings"), "selected module shows a floating Settings/Reset/Disable bar");
+        fps.setPosition(100, 120); renderHud();
+        int[] rp = r.find("Reset", 0); click(rp[0] + 2, rp[1] + 2);
+        check(fps.getX() == 4 && fps.getY() == 4, "floating 'Reset' restores the default position");
+        // clicking on the toolbar never starts a drag on a panel underneath it
+        fps.setPosition(200, 6); renderHud(); int[] fb = fps.bounds.clone();
+        frame(fb[0] + 2, fb[1] + 2, false); frame(fb[0] + 2, fb[1] + 2, true); frame(fb[0] + 2, fb[1] + 2, false);
+        check(fps.getX() == 200, "toolbar area does not start a drag (the click goes to the toolbar button instead)");
+        menu.openEditor(null); fps.resetPosition(); renderHud();
+        // disable from the floating bar
+        b = hud.module("fps").bounds.clone(); frame(b[0] + 3, b[1] + 3, false); frame(b[0] + 3, b[1] + 3, true); frame(b[0] + 3, b[1] + 3, false);
+        r = frame(0, 0, false); int[] dis = r.find("Disable", 0); click(dis[0] + 2, dis[1] + 2);
+        check(!fps.isEnabled(), "floating 'Disable' turns the module off");
+        fps.setEnabled(true); renderHud();
+        // floating 'Settings' jumps to that module's settings
+        b = hud.module("fps").bounds.clone(); frame(b[0] + 3, b[1] + 3, false); frame(b[0] + 3, b[1] + 3, true); frame(b[0] + 3, b[1] + 3, false);
+        r = frame(0, 0, false); int[] fs = r.find("Settings", 1); click(fs[0] + 2, fs[1] + 2);
+        check(menu.mode() == MenuController.Mode.WINDOW && menu.pageIndex() == 0, "floating 'Settings' opens the Client page");
+        r = frame(0, 0, false); check(r.has("POSITION"), "...with that module's settings expanded");
+
+        // toolbar navigation and the way back
+        menu.openEditor(null); r = frame(0, 0, false);
+        int[] about2 = r.find("About", 0); click(about2[0] + 2, about2[1] + 2);
+        check(menu.mode() == MenuController.Mode.WINDOW && menu.pageIndex() == 2, "toolbar 'About' opens the About page");
+        r = frame(0, 0, false); int[] back = r.find("< Layout", 0); click(back[0] + 2, back[1] + 2);
+        check(menu.mode() == MenuController.Mode.EDITOR, "sidebar '< Layout' returns to layout mode");
+        menu.openClientPage(null);
+
+        // ---- regression: the crash from the first real run (click empty space while a module is selected) ----
+        menu.openEditor(null); fps.setEnabled(true); fps.resetPosition(); renderHud(); b = hud.module("fps").bounds.clone();
+        frame(b[0] + 3, b[1] + 3, false); frame(b[0] + 3, b[1] + 3, true); frame(b[0] + 3, b[1] + 3, false);
+        check(frame(0, 0, false).has("Disable"), "selecting shows the floating bar");
+        boolean crashed = false; try { frame(400, 220, false); frame(400, 220, true); r = frame(400, 220, false); } catch (Throwable e) { crashed = true; e.printStackTrace(); }
+        check(!crashed && !r.has("Disable") && menu.mode() == MenuController.Mode.EDITOR, "clicking empty space deselects without crashing (floating bar disappears)");
+        crashed = false; try { // selecting then disabling then clicking around, in every order
+            frame(b[0] + 3, b[1] + 3, false); frame(b[0] + 3, b[1] + 3, true); frame(b[0] + 3, b[1] + 3, false);
+            r = frame(0, 0, false); int[] d2 = r.find("Disable", 0); click(d2[0] + 2, d2[1] + 2); click(300, 100); click(5, 5);
+            fps.setEnabled(true); renderHud();
+        } catch (Throwable e) { crashed = true; e.printStackTrace(); }
+        check(!crashed, "select / disable / click-around sequence is safe");
+
+        // ---- logo + character ----
+        menu.openClientPage(null); r = frame(0, 0, false);
+        check(r.images.contains("logo"), "logo drawn in the menu sidebar header");
+        menu.openEditor(null); r = frame(0, 0, false);
+        check(r.images.contains("logo") && r.players == 1, "layout mode shows the toolbar logo and the player character");
+        hud.setShowCharacter(false); r = frame(0, 0, false);
+        check(r.players == 0, "character can be turned off");
+        hud.setShowCharacter(true);
+        menu.selectPage(1); menu.openPage(1); r = frame(0, 0, false);
+        check(r.has("Show character in layout mode") && r.players == 0, "Settings page has the character toggle (no character in window mode)");
+        int[] tg = r.find("Show character in layout mode", 0); click(tg[0] + 301 + 10, tg[1] + 5); // the toggle sits at the right end of the row (content width 323)
+        check(!hud.showCharacter(), "clicking the toggle hides the character");
+        hud.setShowCharacter(true);
+        menu.openClientPage(null);
+
+        // ---- font: the menu uses the launcher font, and restores the default afterwards ----
+        final List<String> fontLog = new ArrayList<>();
+        Rec fr = new Rec() { public void font(String n) { fontLog.add(n); } };
+        menu.frame(fr, SW, SH, 0, 0, false);
+        check(fontLog.size() == 2 && fontLog.get(0).equals("launcher") && fontLog.get(1).equals("default"), "menu frame selects the launcher font then restores default: " + fontLog);
+        fontLog.clear(); menu.openEditor(null); menu.frame(fr, SW, SH, 0, 0, false);
+        check(fontLog.get(0).equals("launcher"), "layout toolbar also uses the launcher font");
+        menu.openClientPage(null);
 
         // ---- robustness ----
         MenuController tiny = new MenuController(hud, s -> {}, new MenuInfo("dev", "?"));

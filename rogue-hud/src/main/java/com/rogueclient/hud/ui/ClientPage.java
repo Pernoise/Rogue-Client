@@ -27,7 +27,7 @@ public final class ClientPage implements MenuPage {
     public void draw(Ui ui, MenuController menu, int x, int y, int w, int h) {
         ui.bold("Client", x + PAD, y + PAD, Palette.TEXT);
         ui.text("Configure your HUD modules.", x + PAD, y + PAD + 11, Palette.TEXT_DIM);
-        if (ui.button(x + w - PAD - 84, y + PAD, 84, 18, "Edit layout", Ui.ButtonKind.PRIMARY)) menu.openEditor(null);
+        if (ui.button(x + w - PAD - 64, y + PAD, 64, 18, "Layout", Ui.ButtonKind.PRIMARY)) menu.openEditor(null);
 
         int top = y + 38, viewH = h - 38;
         int cy = ui.scrollBegin(scroll, x, top, w, viewH) + 2;
@@ -107,28 +107,34 @@ public final class ClientPage implements MenuPage {
 
     private int drawModuleBlock(Ui ui, MenuController menu, int x, int y, int w, HudModule m) {
         int y0 = y;
-        y = StyleEditor.header(ui, "POSITION", x, y, w);
-        y = positionRow(ui, m, "X", x, y, w, true, menu.screenW());
-        y = positionRow(ui, m, "Y", x, y, w, false, menu.screenH());
+        if (m.hasPosition()) {
+            y = StyleEditor.header(ui, "POSITION", x, y, w);
+            y = positionRow(ui, m, "X", x, y, w, true, menu.screenW());
+            y = positionRow(ui, m, "Y", x, y, w, false, menu.screenH());
+        }
 
         if (!m.options().isEmpty()) {
             y = StyleEditor.header(ui, "OPTIONS", x, y, w);
             for (HudOption o : m.options()) y = optionRow(ui, m, o, x, y, w);
         }
 
-        y = styles.draw(ui, m.id, x, y, w, m.overrides(), hud.globalStyle());
+        if (m.usesStyle()) y = styles.draw(ui, m.id, x, y, w, m.overrides(), hud.globalStyle());
 
         y += 4;
-        int bw = (w - 6) / 2;
-        if (ui.button(x, y, bw, 16, "Reset position", Ui.ButtonKind.NORMAL)) m.resetPosition();
-        if (ui.button(x + bw + 6, y, bw, 16, "Reset settings", Ui.ButtonKind.NORMAL)) m.resetAll();
+        if (m.hasPosition()) {
+            int bw = (w - 6) / 2;
+            if (ui.button(x, y, bw, 16, "Reset position", Ui.ButtonKind.NORMAL)) m.resetPosition();
+            if (ui.button(x + bw + 6, y, bw, 16, "Reset settings", Ui.ButtonKind.NORMAL)) m.resetAll();
+        } else if (ui.button(x, y, w, 16, "Reset settings", Ui.ButtonKind.NORMAL)) m.resetAll();
         y += 20;
         return y - y0;
     }
 
     private int positionRow(Ui ui, HudModule m, String label, int x, int y, int w, boolean isX, int max) {
         ui.text(label, x, y + 4, Palette.TEXT);
-        int cur = isX ? m.getX() : m.getY();
+        int raw = isX ? m.getX() : m.getY();
+        // Edge-anchored defaults are stored as negatives; show (and edit from) the real on-screen position.
+        int cur = raw < 0 && m.isEnabled() ? m.bounds[isX ? 0 : 1] : Math.max(0, raw);
         int right = x + w;
         ui.textRight(Integer.toString(cur), right, y + 4, Palette.TEXT_DIM);
         double v = ui.slider(m.id + "#pos" + label, right - 36 - 120, y + 2, 120, cur, 0, Math.max(1, max), 1);
@@ -138,8 +144,11 @@ public final class ClientPage implements MenuPage {
     }
 
     private int optionRow(Ui ui, HudModule m, HudOption o, int x, int y, int w) {
-        ui.text(o.label, x, y + 4, Palette.TEXT);
         int right = x + w;
+        if (o.kind == HudOption.Kind.COLOR) {
+            return styles.pickerRow(ui, m.id + "#opt" + o.id, x, y, w, right, o.label, o.getColor(), v -> o.set(v));
+        }
+        ui.text(ui.fit(o.label, w - 110), x, y + 4, Palette.TEXT);
         switch (o.kind) {
             case BOOL -> {
                 boolean cur = o.getBool();
@@ -152,6 +161,7 @@ public final class ClientPage implements MenuPage {
                 double v = ui.slider(m.id + "#opt" + o.id, right - 36 - 84, y + 2, 84, cur, o.min, o.max, 1);
                 if ((int) Math.round(v) != cur) o.set((int) Math.round(v));
             }
+            case COLOR -> { /* handled above */ }
             case CHOICE -> {
                 // Click to cycle through the choices.
                 if (ui.button(right - 100, y, 100, 14, o.getChoice(), Ui.ButtonKind.NORMAL)) {

@@ -40,6 +40,8 @@ dependencies {
 }
 
 jar {
+    archiveFileName = "RogueClient.jar"
+    destinationDirectory = layout.getBuildDirectory()
     manifest {
         attributes(
             'Main-Class': 'com.rogueclient.Main',
@@ -49,12 +51,25 @@ jar {
     duplicatesStrategy = DuplicatesStrategy.EXCLUDE
 }
 
-task copyDeps(type: Copy) {
+tasks.register('copyDeps', Copy) {
     from configurations.runtimeClasspath
     into 'build/libs'
 }
+tasks.register('cleanBundle', Sync){
+
+    from tasks.jar
+    from 'src/main/resources/images/rogue-launch.png'
+    into ('libs'){
+
+    from configurations.runtimeClasspath
+
+    }
+    into layout.projectDirectory.dir('Bundle')
+
+}
 
 build.dependsOn copyDeps
+jar.dependsOn copyDeps
 
 // copyDeps and the application plugin's dist/start-script tasks both touch build/libs;
 // Gradle's task validation now requires an explicit ordering between tasks that share
@@ -63,10 +78,10 @@ tasks.named('distZip') { mustRunAfter tasks.named('copyDeps') }
 tasks.named('distTar') { mustRunAfter tasks.named('copyDeps') }
 tasks.named('startScripts') { mustRunAfter tasks.named('copyDeps') }
 
-task fatJar(type: Jar) {
+tasks.register('fatJar', Jar) {
     manifest {
         attributes(
-            'Main-Class': 'com.rogueclient.Main'
+                'Main-Class': 'com.rogueclient.Main'
         )
     }
     archiveClassifier = 'all'
@@ -82,14 +97,14 @@ task fatJar(type: Jar) {
 // Bakes the single project version (above) into a resource file every build, so
 // AppVersion.java has one real source of truth instead of every window hardcoding
 // its own version string.
-task generateVersionResource {
-    def outputDir = file("$buildDir/generated/resources")
-    def outputFile = file("$outputDir/version.properties")
+tasks.register('generateVersionResource') {
+    def outputDir = layout.buildDirectory.dir("generated/resources")
+    def outputFile = layout.buildDirectory.file("generated/resources/version.properties")
     outputs.file(outputFile)
     doLast {
-        outputDir.mkdirs()
-        outputFile.text = "version=${project.version}\n"
+        outputDir.get().asFile.mkdirs()
+        outputFile.get().asFile.text = "version=${project.version}\n"
     }
 }
-sourceSets.main.resources.srcDir "$buildDir/generated/resources"
+sourceSets.main.resources.srcDir layout.buildDirectory.dir("generated/resources")
 processResources.dependsOn generateVersionResource

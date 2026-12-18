@@ -14,4 +14,10 @@ public interface HudCanvas {
     void translate(float x, float y);
     void scale(float s);
     void pop();
+
+    /** Selects the font (see HudFonts) for all following text measuring and drawing. Default: Minecraft's font. */
+    default void font(String name) {}
+
+    /** Draws a 16x16 item icon (the handle comes from {@link ItemView} / {@link HudContext#itemIcon}). */
+    default void drawItem(Object handle, int x, int y) {}
 }

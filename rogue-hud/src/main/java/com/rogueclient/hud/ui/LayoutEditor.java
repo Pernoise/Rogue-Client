@@ -7,12 +7,15 @@ import com.rogueclient.hud.style.StyleKey;
 import java.util.List;
 
 /**
- * Visual HUD editor. The real HUD keeps rendering underneath (so what you see IS what you get);
- * this overlay adds selection outlines, drag-to-move with snapping, mouse-wheel scaling, and a bottom
- * bar with a chip per module (click to select, click the dot to enable/disable).
+ * Lunar-style layout mode: your real HUD stays on screen and you simply drag things around.
+ * - Drag a panel to move it (snaps to screen edges/centre); scroll over it to resize it.
+ * - A slim toolbar at the top centre opens the menu pages (Client / Settings / About / Links).
+ * - Selecting a module shows a small floating bar next to it (Settings / Reset / Disable).
+ * There is no large window in this mode.
  */
 public final class LayoutEditor {
-    private static final int SNAP = 5, BAR_PAD = 6, CHIP_H = 14;
+    private static final int SNAP = 5;
+    private static final int TOOL_Y = 4, TOOL_H = 22, BTN_H = 16;
 
     private final HudManager hud;
     private HudModule selected;
@@ -27,25 +30,34 @@ public final class LayoutEditor {
 
     public void frame(Ui ui, MenuController menu, int sw, int sh, double wheel) {
         List<HudModule> mods = hud.modules();
-        int barH = barHeight(ui, mods, sw);
-        int barTop = sh - barH;
 
-        // --- hover/selection/drag on the real panels (above the bar's area only) ---
-        boolean overBar = ui.my >= barTop;
+        // --- toolbar / floating-bar geometry (these areas must not start a drag) ---
+        List<String> titles = menu.pageTitles();
+        int btnGap = 2, pad = 3, logo = 14, total = pad * 2 - btnGap + logo + 5;
+        int[] bw = new int[titles.size()];
+        for (int i = 0; i < bw.length; i++) { bw[i] = ui.width(titles.get(i)) + 18; total += bw[i] + btnGap; }
+        int tx = (sw - total) / 2;
+
+        int[] fl = floatingFor(ui, sw);
+        boolean overUi = inRect(ui.mx, ui.my, tx, TOOL_Y, total, TOOL_H) || (fl != null && inRect(ui.mx, ui.my, fl[0], fl[1], fl[2], fl[3]));
+
+        // --- hover / selection / drag on the real panels ---
         HudModule hovered = null;
-        if (!overBar && !dragging) {
+        if (!overUi && !dragging) {
             for (int i = mods.size() - 1; i >= 0; i--) {
                 HudModule m = mods.get(i);
-                if (m.isEnabled() && inside(m, ui.mx, ui.my)) { hovered = m; break; }
+                if (m.isEnabled() && m.hasPosition() && inside(m, ui.mx, ui.my)) { hovered = m; break; }
             }
         }
-        if (ui.pressed && !overBar && hovered != null) {
-            selected = hovered;
-            dragging = true;
-            dragOffX = ui.mx - hovered.bounds[0];
-            dragOffY = ui.my - hovered.bounds[1];
-        } else if (ui.pressed && !overBar && hovered == null) {
-            selected = null;
+        if (ui.pressed && !overUi) {
+            if (hovered != null) {
+                selected = hovered;
+                dragging = true;
+                dragOffX = ui.mx - hovered.bounds[0];
+                dragOffY = ui.my - hovered.bounds[1];
+            } else {
+                selected = null; // click on empty space deselects
+            }
         }
         if (!ui.down) { dragging = false; guideX = guideY = -1; }
 
@@ -53,18 +65,17 @@ public final class LayoutEditor {
             int w = selected.bounds[2], h = selected.bounds[3];
             int nx = ui.mx - dragOffX, ny = ui.my - dragOffY;
             guideX = guideY = -1;
-            // Snap panel edges / centre to the screen edges and centre lines.
             int[] xs = {0, (sw - w) / 2, sw - w};
             int[] ys = {0, (sh - h) / 2, sh - h};
-            for (int c : xs) if (Math.abs(nx - c) <= SNAP) { nx = c; guideX = c == 0 ? 0 : c + w; if (c == (sw - w) / 2) guideX = sw / 2; }
-            for (int c : ys) if (Math.abs(ny - c) <= SNAP) { ny = c; guideY = c == 0 ? 0 : c + h; if (c == (sh - h) / 2) guideY = sh / 2; }
+            for (int c : xs) if (Math.abs(nx - c) <= SNAP) { nx = c; guideX = c == (sw - w) / 2 ? sw / 2 : (c == 0 ? 0 : sw - 1); }
+            for (int c : ys) if (Math.abs(ny - c) <= SNAP) { ny = c; guideY = c == (sh - h) / 2 ? sh / 2 : (c == 0 ? 0 : sh - 1); }
             nx = Math.max(0, Math.min(sw - w, nx));
             ny = Math.max(0, Math.min(sh - h, ny));
             selected.setPosition(nx, ny);
         }
 
         // Mouse wheel over a panel scales it.
-        if (wheel != 0 && !overBar) {
+        if (wheel != 0 && !overUi) {
             HudModule target = hovered != null ? hovered : (selected != null && inside(selected, ui.mx, ui.my) ? selected : null);
             if (target != null && target.isEnabled()) {
                 float cur = (Float) (target.overrides().has(StyleKey.SCALE) ? target.overrides().get(StyleKey.SCALE)
@@ -74,11 +85,12 @@ public final class LayoutEditor {
             }
         }
 
-        // --- overlay drawing ---
-        if (guideX >= 0) ui.fill(guideX, 0, guideX + 1, barTop, 0x88FFFFFF);
-        if (guideY >= 0) ui.fill(0, guideY, sw, guideY + 1, 0x88FFFFFF);
+        // --- drawing ---
+        if (hud.showCharacter()) drawCharacter(ui, sw, sh);
+        if (guideX >= 0) ui.fill(guideX, 0, guideX + 1, sh, 0x66FFFFFF);
+        if (guideY >= 0) ui.fill(0, guideY, sw, guideY + 1, 0x66FFFFFF);
         for (HudModule m : mods) {
-            if (!m.isEnabled()) continue;
+            if (!m.isEnabled() || !m.hasPosition() || m.bounds[2] <= 0) continue;
             boolean sel = m == selected, hov = m == hovered;
             int[] b = m.bounds;
             int col = sel ? 0xFFFFFFFF : hov ? 0xAAFFFFFF : 0x44FFFFFF;
@@ -87,62 +99,71 @@ public final class LayoutEditor {
                 ui.fill(p[0], p[1], p[0] + 3, p[1] + 3, 0xFFFFFFFF);
         }
 
-        drawBar(ui, menu, mods, sw, barTop, barH);
+        // Top toolbar.
+        ui.card(tx, TOOL_Y, total, TOOL_H, 5, 0xE6080404, Palette.BORDER);
+        ui.image("logo", tx + pad + 1, TOOL_Y + (TOOL_H - logo) / 2, logo, logo);
+        int x = tx + pad + logo + 5;
+        for (int i = 0; i < bw.length; i++) {
+            if (ui.button(x, TOOL_Y + 3, bw[i], BTN_H, titles.get(i), Ui.ButtonKind.GHOST)) menu.openPage(i);
+            x += bw[i] + btnGap;
+        }
+        if (selected == null) {
+            String hint = "Drag to move   Scroll to resize   Esc to close";
+            ui.text(hint, (sw - ui.width(hint)) / 2, TOOL_Y + TOOL_H + 6, Palette.TEXT_DIM);
+        }
+
+        // Floating bar for the selected module. Selection can change during this frame (click on empty space,
+        // new selection), so the geometry is recomputed from the current selection instead of reusing the start-of-frame one.
+        int[] fl2 = floatingFor(ui, sw);
+        if (fl2 != null) drawFloating(ui, menu, fl2);
     }
+
+    // ---- character ----
+
+    /** The player model, standing right of centre so it stays clear of the default HUD positions at the edges. */
+    private void drawCharacter(Ui ui, int sw, int sh) {
+        int bh = Math.min(sh * 55 / 100, 260), bw = bh * 7 / 10;
+        int cx = sw * 68 / 100, y2 = sh * 82 / 100;
+        ui.player(cx - bw / 2, y2 - bh, cx + bw / 2, y2, bh * 3 / 7);
+    }
+
+    // ---- floating bar ----
+
+    /** Geometry of the floating bar for the CURRENT selection, or null when nothing selectable is selected. */
+    private int[] floatingFor(Ui ui, int sw) {
+        if (selected == null || !selected.isEnabled() || !selected.hasPosition() || selected.bounds[2] <= 0) return null;
+        return floatingRect(ui, sw);
+    }
+
+    private int[] floatingRect(Ui ui, int sw) {
+        int w = floatingWidth(ui), h = 20;
+        int[] b = selected.bounds;
+        int y = b[1] - h - 4;
+        if (y < TOOL_Y + TOOL_H + 4) y = b[1] + b[3] + 4;           // no room above: put it below the panel
+        int x = Math.max(2, Math.min(b[0], sw - w - 2));
+        return new int[]{x, y, w, h};
+    }
+
+    private int floatingWidth(Ui ui) {
+        return 8 + ui.width(selected.name) + 10 + btnW(ui, "Settings") + 2 + btnW(ui, "Reset") + 2 + btnW(ui, "Disable") + 4;
+    }
+    private static int btnW(Ui ui, String s) { return ui.width(s) + 12; }
+
+    private void drawFloating(Ui ui, MenuController menu, int[] r) {
+        ui.card(r[0], r[1], r[2], r[3], 5, 0xF0080404, Palette.BORDER);
+        int x = r[0] + 8, y = r[1] + 2;
+        ui.bold(selected.name, x, r[1] + 6, Palette.TEXT);
+        x += ui.width(selected.name) + 10;
+        if (ui.button(x, y, btnW(ui, "Settings"), BTN_H, "Settings", Ui.ButtonKind.GHOST)) { menu.openClientPage(selected.id); return; }
+        x += btnW(ui, "Settings") + 2;
+        if (ui.button(x, y, btnW(ui, "Reset"), BTN_H, "Reset", Ui.ButtonKind.GHOST)) selected.resetPosition();
+        x += btnW(ui, "Reset") + 2;
+        if (ui.button(x, y, btnW(ui, "Disable"), BTN_H, "Disable", Ui.ButtonKind.GHOST)) { selected.setEnabled(false); selected = null; dragging = false; }
+    }
+
+    private static boolean inRect(int px, int py, int x, int y, int w, int h) { return px >= x && py >= y && px < x + w && py < y + h; }
 
     private static boolean inside(HudModule m, int x, int y) {
         return x >= m.bounds[0] && y >= m.bounds[1] && x < m.bounds[0] + m.bounds[2] && y < m.bounds[1] + m.bounds[3];
-    }
-
-    // ---- bottom bar ----
-
-    private int chipW(Ui ui, HudModule m) { return ui.width(m.name) + 24; }
-
-    private int barHeight(Ui ui, List<HudModule> mods, int sw) {
-        int rows = 1, x = BAR_PAD;
-        for (HudModule m : mods) {
-            int w = chipW(ui, m) + 3;
-            if (x + w > sw - BAR_PAD) { rows++; x = BAR_PAD; }
-            x += w;
-        }
-        return 24 + rows * (CHIP_H + 3) + BAR_PAD;
-    }
-
-    private void drawBar(Ui ui, MenuController menu, List<HudModule> mods, int sw, int top, int barH) {
-        ui.fill(0, top, sw, top + barH, 0xF0080404);
-        ui.fill(0, top, sw, top + 1, Palette.BORDER);
-
-        // Top row: Done + info + actions for the selected module.
-        int y = top + 5;
-        if (ui.button(BAR_PAD, y, 46, 14, "Done", Ui.ButtonKind.PRIMARY)) menu.closeEditor();
-        int x = BAR_PAD + 54;
-        if (selected == null) {
-            ui.text("Drag a panel to move it. Scroll over it to resize. Click a chip to select.", x, y + 3, Palette.TEXT_DIM);
-        } else {
-            String info = selected.name + "   X " + selected.getX() + "  Y " + selected.getY();
-            ui.bold(info, x, y + 3, Palette.TEXT);
-            int rx = sw - BAR_PAD;
-            rx -= 62; if (ui.button(rx, y, 62, 14, "Settings", Ui.ButtonKind.NORMAL)) menu.openClientPage(selected.id);
-            rx -= 100; if (ui.button(rx, y, 96, 14, "Reset position", Ui.ButtonKind.NORMAL)) selected.resetPosition();
-            rx -= 100; if (ui.button(rx, y, 96, 14, "Reset settings", Ui.ButtonKind.NORMAL)) selected.resetAll();
-        }
-
-        // Chips.
-        int cx = BAR_PAD, cy = top + 24;
-        for (HudModule m : mods) {
-            int cw = chipW(ui, m);
-            if (cx + cw > sw - BAR_PAD) { cx = BAR_PAD; cy += CHIP_H + 3; }
-            boolean sel = m == selected;
-            boolean hovChip = ui.hover(cx, cy, cw, CHIP_H);
-            ui.rect(cx, cy, cw, CHIP_H, 3, sel ? Palette.PRESSED : hovChip ? Palette.HOVER : Palette.PANEL);
-            ui.outline(cx, cy, cw, CHIP_H, 3, sel ? Palette.SELECT : Palette.BORDER);
-            // Status dot toggles enabled; clicking elsewhere on the chip selects.
-            boolean dotHov = ui.hover(cx, cy, 14, CHIP_H);
-            ui.rect(cx + 5, cy + 4, 6, 6, 3, m.isEnabled() ? Palette.ON : (dotHov ? Palette.KNOB_OFF : Palette.OFF));
-            ui.text(m.name, cx + 17, cy + 3, m.isEnabled() ? Palette.TEXT : Palette.TEXT_DISABLED);
-            if (dotHov && ui.pressed) m.setEnabled(!m.isEnabled());
-            else if (hovChip && ui.pressed) { selected = m; dragging = false; }
-            cx += cw + 3;
-        }
     }
 }

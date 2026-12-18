@@ -49,6 +49,13 @@ public abstract class HudModule {
     /** Draws content with its top-left at (x, y) in the already-scaled panel space. */
     protected abstract void drawContent(HudCanvas c, HudStyle s, HudContext ctx, int x, int y);
 
+    /** False for modules that are not placed on screen (e.g. the crosshair): no position, no panel. */
+    public boolean hasPosition() { return true; }
+    /** True: the manager draws the shared background/border/shadow panel around the content. */
+    public boolean usesPanel() { return true; }
+    /** False: the style editor is hidden for this module (nothing in the shared style applies). */
+    public boolean usesStyle() { return true; }
+
     /** Called when the module is turned on / off. */
     protected void onEnable() {}
     protected void onDisable() {}

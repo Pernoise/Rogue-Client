@@ -46,7 +46,7 @@ public final class SettingsPage implements MenuPage {
             cy = StyleEditor.header(ui, s.title().toUpperCase(), cx, cy, cw);
             cy = s.draw(ui, cx, cy, cw) + 6;
         }
-        if (sections.isEmpty()) {
+        {   // always shown: this page is the home for future settings
             ui.card(cx, cy, cw, 44, 4, Palette.PANEL_INNER, Palette.BORDER);
             ui.text("More settings are coming soon.", cx + 10, cy + 12, Palette.TEXT_DIM);
             ui.text("Themes, keybinds and general options will live here.", cx + 10, cy + 24, Palette.TEXT_DISABLED);

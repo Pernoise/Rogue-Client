@@ -1,4 +1,5 @@
 build/
+.venv/
 .gradle/
 .idea/
 *.iml
@@ -12,5 +13,9 @@ fabricloader.log
 *.log.gz
 Appimagetools/*.AppImage
 *.AppImage
+<<<<<<< HEAD
 *.AppImage
 build/
+=======
+Rogue Bundle
+>>>>>>> origin/main
