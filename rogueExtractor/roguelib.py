@@ -13,6 +13,7 @@ from pathlib import Path
 # devNote: don't forget to add comments explaining the code
 # devNote: don't forget to fix the bundle paths.
 # What are you? AN IDIOT SANDWICH, CHEF.
+# Move all of baseDir operations into another folder?
 
 baseDir = Path(__file__).parent
 homeDir = Path.home()
@@ -23,13 +24,14 @@ clientDir = homeDir / "Rogue Client"
 aliasDir = homeDir / "Applications"
 
 #Arguments
-argparser = argparse.ArgumentParser(prog="roguelib")
-argparser.add_argument("--makeBundle", "-mb", action="store_true", help="Builds a compressed bundle with 7z.")
-argparser.add_argument("--globalInstall", "-gi", action="store_true", help="Installs Rogue Client globally.")
-arguments = argparser.parse_args()
+if __name__ == "__main__":
+    argparser = argparse.ArgumentParser(prog="roguelib")
+    argparser.add_argument("--makeBundle", "-mb", action="store_true", help="Builds a compressed bundle with 7z.")
+    argparser.add_argument("--globalInstall", "-gi", action="store_true", help="Installs Rogue Client globally.")
+    arguments = argparser.parse_args()
 
-if arguments.globalInstall:
-    localInstall = False
+    if arguments.globalInstall:
+        localInstall = False
 
 if OS == "Windows":
     if localInstall:
@@ -44,11 +46,11 @@ if OS == "Windows":
         aliasDir = programData / "Microsoft" / "Windows" / "Start Menu" / "Programs"
 if OS == "Linux":
     if localInstall:
-        clientDir = homeDir / ".local/share/Rogue Client"
-        aliasDir = homeDir / ".local/share/applications"
+        clientDir = homeDir / ".local" / "share" / "Rogue Client"
+        aliasDir = homeDir / ".local" / "share" / "applications"
     else:
-        clientDir = Path("/usr") / "share" / "Rogue Client"
-        aliasDir = Path("/usr") / "share" / "applications"
+        clientDir = Path("/opt") / "Rogue Client"
+        aliasDir = Path("/usr") / "local" / "share" / "applications"
 if OS == "Darwin":
     if localInstall:
         clientDir = homeDir / "Applications" / "Rogue Client"
@@ -60,7 +62,6 @@ if OS == "Darwin":
 if getattr(sys, 'frozen', False):
     baseDir = Path(sys.executable).parent
 
-# devNote: don't forget to test all of these processes seperately.
 
 def main():
     print("Roguelib initialized. Arguments: " + str(arguments))
@@ -71,13 +72,20 @@ def main():
     else:
         print("Continuing...")
     if arguments.makeBundle:
+        if debugLevel == 1 : print("Initializing makeBundle.")
         makeBundle()
         return
-    extractAndEliminate(Path(baseDir / "Rogue Bundle.bundol"), Path(baseDir))
-    linkAliases(baseDir / "Rogue Bundle")
+    extractBundle()
+    if not localInstall: elevatePermissions()
+    deployRogue()
 
 
-def extractAndEliminate(bundlePath, outPath):
+def extractBundle():
+    bundlePath = baseDir / "Rogue Bundle.bundol"
+    outPath = Path(baseDir)
+    if outPath.is_dir():
+        print("An extracted bundle exists. Assuming elevation just went through, resuming with linking.")
+        return
     size = bundlePath.stat().st_size
     with tempfile.TemporaryDirectory(dir=baseDir) as tmp:
         zipDest = Path(tmp) / "Rogue Bundle.7z"
@@ -95,29 +103,48 @@ def extractAndEliminate(bundlePath, outPath):
                 remaining -= len(chunk)
         with py7zr.SevenZipFile(zipDest) as archive:
             archive.extractall(outPath)
-    os.remove(bundlePath)
 
 
-def linkAliases(bundlePath):
+def deployRogue():
+    bundlePath = baseDir / "Rogue Bundle"
+    jar = bundlePath / "RogueClient.jar"
+    icon = bundlePath / "rogue_launch.png"
+    clientJar = clientDir / "RogueClient.jar"
+    clientIcon = clientDir / "rogue_launch.png"
+    if OS == "Windows":
+        javaName = "javaw"
+    else:
+        javaName = "java"
+    java = shutil.which(javaName) or javaName
+    sep = os.pathsep
+    classPath = sep.join([
+        str(clientJar),
+        str(clientDir / "libs" / "*")
+    ])
+    cmd = [java, "-cp", classPath , "com.rogueclient.Main"]
     if not bundlePath.exists():
         print("The bundle's missing, the extraction cannot continue. Aborting.")
-    if not Path(bundlePath / "RogueClient.jar").exists():
+        sys.exit(0)
+    if not jar.exists():
         print("The required RogueClient.jar missing! Aborting.")
+        sys.exit(0)
     clientDir.mkdir(parents=True, exist_ok=True)
-    shutil.copy(Path(bundlePath / "RogueClient.jar"), clientDir)
-    shutil.copy(Path(bundlePath / "libs"), clientDir)
+    Path(clientDir/"libs").mkdir(exist_ok=True)
+    shutil.copy(jar, clientDir)
+    shutil.copy(icon, clientDir)
+    shutil.copytree(Path(bundlePath / "libs"), Path(clientDir/"libs"), dirs_exist_ok=True)
+    createShortcut(cmd, icon)
 
 
 def makeBundle():
     bundleFolders = ["libs"]
-    bundleFiles = ["RogueClient.jar", "rogue_launch.png", "Rogue Client.desktop", "Rogue Client.lnk"]
+    bundleFiles = ["RogueClient.jar", "rogue_launch.png"]
     bundleOut = baseDir / "Rogue Bundle.bundol"
     bundlePath = baseDir / "Bundle"
     if bundleOut.exists():
         print("An output bundle already exists. Remove it before building another. Aborting.")
         sys.exit(0)
     if bundlePath.is_dir():
-        # Check for required files and folders
         for folder in bundleFolders:
             if not (bundlePath / folder).exists():
                 print(f"The bundle is missing the optional {folder} folder.")
@@ -160,7 +187,21 @@ def getResourcePath(relativePath):
     else:
         return path
 
-
+def elevatePermissions():
+    print("Attempting to elevate permissions...")
+    if OS == "Windows" or os.geteuid() == 0:
+        print("Already elevated.")
+        return
+    print("Elevating...")
+    if getattr(sys, 'frozen', True):
+        cmd = [sys.executable, os.path.abspath(sys.argv[0]), *sys.argv[1:]]
+        os.execvp("sudo",["sudo",*cmd])
+    else:
+        cmd = [sys.executable, *sys.argv[1:]]
+        os.execvp("sudo",["sudo",*cmd])
+def createShortcut(cmd, icon):
+    
+    pass
 # Lets people install rogue via the terminal by calling roguelib.
 if __name__ == "__main__":
     print("DISCLAIMER : This wasn't called by rogueinstaller.py, so the UI won't manage this script.")
