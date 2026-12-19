@@ -30,7 +30,7 @@ Built with **Java** and **JavaFX**, Rogue Client is designed to give a clean, re
 
 Opening Rogue Client is straightforward, just download the executable from the [releases page](https://github.com/Pernoise/Rogue-Client/releases/latest). 
 
-For Linux users - _**RogueClient-x.x.x-x86_64.AppImage**_ , and for 
+For Linux users - _**RogueClient-x.x.x-x86_64.AppImage**_ 
 
 For Windows users -  _**RogueClient-x.x.x-Setup.exe**_
 
