@@ -5,6 +5,7 @@ import shutil
 import tempfile
 import argparse
 import platform
+import subprocess
 from pathlib import Path
 
 # This is a python script that handles large tasks and a few common variables for the rogue installer. The main script handles UI. This script is supposed to work on Linux, Windows, and macOS.
@@ -64,6 +65,8 @@ if getattr(sys, 'frozen', False):
 
 
 def main():
+    if OS == "Darwin":
+        print("MacOS isn't officially supported. Proceeding anyway.")
     print("Roguelib initialized. Arguments: " + str(arguments))
     abort = input("Enter anything to abort the script, 1 to proceed.\n")
     if abort != "1":
@@ -72,7 +75,6 @@ def main():
     else:
         print("Continuing...")
     if arguments.makeBundle:
-        if debugLevel == 1 : print("Initializing makeBundle.")
         makeBundle()
         return
     extractBundle()
@@ -83,26 +85,30 @@ def main():
 def extractBundle():
     bundlePath = baseDir / "Rogue Bundle.bundol"
     outPath = Path(baseDir)
-    if outPath.is_dir():
+    if Path(outPath / "Rogue Bundle").is_dir():
         print("An extracted bundle exists. Assuming elevation just went through, resuming with linking.")
         return
-    size = bundlePath.stat().st_size
-    with tempfile.TemporaryDirectory(dir=baseDir) as tmp:
-        zipDest = Path(tmp) / "Rogue Bundle.7z"
-        with open(bundlePath, "rb") as bundle, open(zipDest, "wb") as out:
-            bundle.seek(size - 32)
-            header = bundle.read(32)
-            out.write(header)
-            bundle.seek(0)
-            remaining = size - 32
-            while remaining > 0:
-                chunk = bundle.read(min(1024*1024, remaining))
-                if not chunk:
-                    break
-                out.write(chunk)
-                remaining -= len(chunk)
-        with py7zr.SevenZipFile(zipDest) as archive:
-            archive.extractall(outPath)
+    if bundlePath.is_dir():
+        size = bundlePath.stat().st_size
+        with tempfile.TemporaryDirectory(dir=baseDir) as tmp:
+            zipDest = Path(tmp) / "Rogue Bundle.7z"
+            with open(bundlePath, "rb") as bundle, open(zipDest, "wb") as out:
+                bundle.seek(size - 32)
+                header = bundle.read(32)
+                out.write(header)
+                bundle.seek(0)
+                remaining = size - 32
+                while remaining > 0:
+                    chunk = bundle.read(min(1024*1024, remaining))
+                    if not chunk:
+                        break
+                    out.write(chunk)
+                    remaining -= len(chunk)
+            with py7zr.SevenZipFile(zipDest) as archive:
+                archive.extractall(outPath)
+    else:
+        print("The bundle's missing, and the extraction can't continue. Aborting.")
+        sys.exit(0)
 
 
 def deployRogue():
@@ -111,17 +117,13 @@ def deployRogue():
     icon = bundlePath / "rogue_launch.png"
     clientJar = clientDir / "RogueClient.jar"
     clientIcon = clientDir / "rogue_launch.png"
-    if OS == "Windows":
-        javaName = "javaw"
-    else:
-        javaName = "java"
-    java = shutil.which(javaName) or javaName
+    java = "javaw" #findJavae()
     sep = os.pathsep
     classPath = sep.join([
         str(clientJar),
         str(clientDir / "libs" / "*")
     ])
-    cmd = [java, "-cp", classPath , "com.rogueclient.Main"]
+    launchCmd = [java, "-cp", classPath , "com.rogueclient.Main"]
     if not bundlePath.exists():
         print("The bundle's missing, the extraction cannot continue. Aborting.")
         sys.exit(0)
@@ -133,7 +135,7 @@ def deployRogue():
     shutil.copy(jar, clientDir)
     shutil.copy(icon, clientDir)
     shutil.copytree(Path(bundlePath / "libs"), Path(clientDir/"libs"), dirs_exist_ok=True)
-    createShortcut(cmd, icon)
+    createShortcut(launchCmd, clientIcon)
 
 
 def makeBundle():
@@ -200,8 +202,30 @@ def elevatePermissions():
         cmd = [sys.executable, *sys.argv[1:]]
         os.execvp("sudo",["sudo",*cmd])
 def createShortcut(cmd, icon):
-    
-    pass
+    if OS == "Windows":
+        return
+    if OS == "Darwin":
+        return
+    if OS == "Linux":
+        return
+
+def findJavae():
+    # javaFindCmd = "/usr/libexec/java_home -V" - macos
+    candidates = set()
+    if OS == "Windows":
+        if shutil.which("javaw"):
+            candidates.add(shutil.which("javaw"))
+        return candidates
+    if OS == "Linux":
+        if shutil.which("java"):
+            candidates.add(shutil.which("java"))
+        return candidates
+    if OS == "Darwin":
+        candidates.add(subprocess.run(["/usr/libexec/java_home -V"]))
+        return candidates
+    else:
+        print("Unknown OS!")
+        sys.exit(0)
 # Lets people install rogue via the terminal by calling roguelib.
 if __name__ == "__main__":
     print("DISCLAIMER : This wasn't called by rogueinstaller.py, so the UI won't manage this script.")
