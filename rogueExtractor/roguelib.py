@@ -33,6 +33,8 @@ if __name__ == "__main__":
 
     if arguments.globalInstall:
         localInstall = False
+        if not os.geteuid() == 0:
+            print("You must run with root privileges to install globally. Rerun this script with sudo, young sprout.")
 
 # OS Path logic
 if OS == "Windows":
@@ -79,7 +81,6 @@ def main():
         makeBundle()
         return
     extractBundle()
-    if not localInstall: elevatePermissions()
     deployRogue()
 
 
@@ -114,7 +115,7 @@ def extractBundle():
 
 
 def deployRogue():
-    extractedBundle = homeDir/ ".roguetmp" / "Rogue Bundle"
+    extractedBundle = homeDir / ".roguetmp" / "Rogue Bundle"
     jar = extractedBundle / "RogueClient.jar"
     icon = extractedBundle / "rogue-launch.png"
     clientJar = clientDir / "RogueClient.jar"
@@ -201,19 +202,6 @@ def makeBundle():
             "Bundle directory missing. Place a bundle directory beside this script before building. \n Aborting."
         )
         sys.exit(0)
-
-def elevatePermissions():
-    print("Attempting to elevate permissions...")
-    if OS == "Windows" or os.geteuid() == 0:
-        print("Already elevated.")
-        return
-    print("Elevating...")
-    if getattr(sys, 'frozen', True):
-        cmd = [sys.executable, os.path.abspath(sys.argv[0]), *sys.argv[1:]]
-        os.execvp("sudo",["sudo",*cmd])
-    else:
-        cmd = [sys.executable, *sys.argv[1:]]
-        os.execvp("sudo",["sudo",*cmd])
 
 # Returns a formatted string that points to assets/resources.
 def getResourcePath(relativePath):
