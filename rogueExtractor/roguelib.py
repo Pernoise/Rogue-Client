@@ -24,7 +24,7 @@ OS = platform.system()
 clientDir = homeDir / "Rogue Client"
 aliasDir = homeDir / "Applications"
 
-#Arguments
+# Arguments
 if __name__ == "__main__":
     argparser = argparse.ArgumentParser(prog="roguelib")
     argparser.add_argument("--makeBundle", "-mb", action="store_true", help="Builds a compressed bundle with 7z.")
@@ -34,6 +34,7 @@ if __name__ == "__main__":
     if arguments.globalInstall:
         localInstall = False
 
+# OS Path logic
 if OS == "Windows":
     if localInstall:
         localAppData = Path(os.environ["LOCALAPPDATA"])
@@ -83,8 +84,9 @@ def main():
 
 
 def extractBundle():
-    bundlePath = baseDir / "Rogue Bundle.bundol"
-    outPath = Path(baseDir)
+    outPath = Path(homeDir / ".roguetmp")
+    bundlePath = homeDir / ".roguetmp" / "Rogue Bundle.bundol"
+    if not outPath.is_dir(): os.mkdir(outPath)
     if Path(outPath / "Rogue Bundle").is_dir():
         print("An extracted bundle exists. Assuming elevation just went through, resuming with linking.")
         return
@@ -117,7 +119,7 @@ def deployRogue():
     icon = bundlePath / "rogue_launch.png"
     clientJar = clientDir / "RogueClient.jar"
     clientIcon = clientDir / "rogue_launch.png"
-    java = "javaw" #findJavae()
+    java = "javaw" #getJava()
     sep = os.pathsep
     classPath = sep.join([
         str(clientJar),
@@ -136,7 +138,33 @@ def deployRogue():
     shutil.copy(icon, clientDir)
     shutil.copytree(Path(bundlePath / "libs"), Path(clientDir/"libs"), dirs_exist_ok=True)
     createShortcut(launchCmd, clientIcon)
+    os.remove(homeDir / ".roguetmp")
 
+def getJava():
+    # javaFindCmd = "/usr/libexec/java_home -V" - macos
+    candidates = set()
+    if OS == "Windows":
+        if shutil.which("javaw"):
+            candidates.add(shutil.which("javaw"))
+        return candidates
+    if OS == "Linux":
+        if shutil.which("java"):
+            candidates.add(shutil.which("java"))
+        return candidates
+    if OS == "Darwin":
+        candidates.add(subprocess.run(["/usr/libexec/java_home -V"]))
+        return candidates
+    else:
+        print("Unknown OS!")
+        sys.exit(0)
+
+def createShortcut(cmd, icon):
+    if OS == "Windows":
+        return
+    if OS == "Darwin":
+        return
+    if OS == "Linux":
+        return
 
 def makeBundle():
     bundleFolders = ["libs"]
@@ -174,6 +202,18 @@ def makeBundle():
         )
         sys.exit(0)
 
+def elevatePermissions():
+    print("Attempting to elevate permissions...")
+    if OS == "Windows" or os.geteuid() == 0:
+        print("Already elevated.")
+        return
+    print("Elevating...")
+    if getattr(sys, 'frozen', True):
+        cmd = [sys.executable, os.path.abspath(sys.argv[0]), *sys.argv[1:]]
+        os.execvp("sudo",["sudo",*cmd])
+    else:
+        cmd = [sys.executable, *sys.argv[1:]]
+        os.execvp("sudo",["sudo",*cmd])
 
 # Returns a formatted string that points to assets/resources.
 def getResourcePath(relativePath):
@@ -189,43 +229,6 @@ def getResourcePath(relativePath):
     else:
         return path
 
-def elevatePermissions():
-    print("Attempting to elevate permissions...")
-    if OS == "Windows" or os.geteuid() == 0:
-        print("Already elevated.")
-        return
-    print("Elevating...")
-    if getattr(sys, 'frozen', True):
-        cmd = [sys.executable, os.path.abspath(sys.argv[0]), *sys.argv[1:]]
-        os.execvp("sudo",["sudo",*cmd])
-    else:
-        cmd = [sys.executable, *sys.argv[1:]]
-        os.execvp("sudo",["sudo",*cmd])
-def createShortcut(cmd, icon):
-    if OS == "Windows":
-        return
-    if OS == "Darwin":
-        return
-    if OS == "Linux":
-        return
-
-def findJavae():
-    # javaFindCmd = "/usr/libexec/java_home -V" - macos
-    candidates = set()
-    if OS == "Windows":
-        if shutil.which("javaw"):
-            candidates.add(shutil.which("javaw"))
-        return candidates
-    if OS == "Linux":
-        if shutil.which("java"):
-            candidates.add(shutil.which("java"))
-        return candidates
-    if OS == "Darwin":
-        candidates.add(subprocess.run(["/usr/libexec/java_home -V"]))
-        return candidates
-    else:
-        print("Unknown OS!")
-        sys.exit(0)
 # Lets people install rogue via the terminal by calling roguelib.
 if __name__ == "__main__":
     print("DISCLAIMER : This wasn't called by rogueinstaller.py, so the UI won't manage this script.")
