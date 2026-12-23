@@ -3,7 +3,7 @@
 #Do not forget to replace the --module path with /home/<yourusername>/javafx-jmods-21
 #Set the JPACKAGE_CMD variable to a java 21 jpackage installed on your system.
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
-PROJECT_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
+PROJECT_DIR="$(cd "$SCRIPT_DIR/..." && pwd)"
 cd "$PROJECT_DIR" || exit 1
 
 sudo rm -rf build

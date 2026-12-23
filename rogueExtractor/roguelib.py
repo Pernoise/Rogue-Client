@@ -114,9 +114,9 @@ def extractBundle():
 
 
 def deployRogue():
-    bundlePath = baseDir / "Rogue Bundle"
-    jar = bundlePath / "RogueClient.jar"
-    icon = bundlePath / "rogue_launch.png"
+    extractedBundle = homeDir/ ".roguetmp" / "Rogue Bundle"
+    jar = extractedBundle / "RogueClient.jar"
+    icon = extractedBundle / "rogue_launch.png"
     clientJar = clientDir / "RogueClient.jar"
     clientIcon = clientDir / "rogue_launch.png"
     java = "javaw" #getJava()
@@ -126,7 +126,7 @@ def deployRogue():
         str(clientDir / "libs" / "*")
     ])
     launchCmd = [java, "-cp", classPath , "com.rogueclient.Main"]
-    if not bundlePath.exists():
+    if not extractedBundle.exists():
         print("The bundle's missing, the extraction cannot continue. Aborting.")
         sys.exit(0)
     if not jar.exists():
@@ -136,7 +136,7 @@ def deployRogue():
     Path(clientDir/"libs").mkdir(exist_ok=True)
     shutil.copy(jar, clientDir)
     shutil.copy(icon, clientDir)
-    shutil.copytree(Path(bundlePath / "libs"), Path(clientDir/"libs"), dirs_exist_ok=True)
+    shutil.copytree(Path(extractedBundle / "libs"), Path(clientDir/"libs"), dirs_exist_ok=True)
     createShortcut(launchCmd, clientIcon)
     os.remove(homeDir / ".roguetmp")
 
@@ -170,16 +170,16 @@ def makeBundle():
     bundleFolders = ["libs"]
     bundleFiles = ["RogueClient.jar", "rogue_launch.png"]
     bundleOut = baseDir / "Rogue Bundle.bundol"
-    bundlePath = baseDir / "Bundle"
+    bundleFolder = baseDir / "Rogue Bundle"
     if bundleOut.exists():
         print("An output bundle already exists. Remove it before building another. Aborting.")
         sys.exit(0)
-    if bundlePath.is_dir():
+    if bundleFolder.is_dir():
         for folder in bundleFolders:
-            if not (bundlePath / folder).exists():
+            if not (bundleFolder / folder).exists():
                 print(f"The bundle is missing the optional {folder} folder.")
         for file in bundleFiles:
-            if not (bundlePath / file).exists():
+            if not (bundleFolder / file).exists():
                 if file == "RogueClient.jar":
                     print("RogueClient.jar is required to build the bundle. It's missing. Aborting.")
                     sys.exit(0)
@@ -189,7 +189,7 @@ def makeBundle():
         with tempfile.TemporaryDirectory(dir=baseDir) as tmp:
             tempArchive = Path(tmp) / "Rogue Bundle.7z"
             with py7zr.SevenZipFile(tempArchive, "w") as archive:
-                archive.writeall(bundlePath, arcname="Rogue Bundle")
+                archive.writeall(bundleFolder, arcname="Rogue Bundle")
             print("Compression finished, writing the final bundle file.")
             with open(tempArchive, "rb") as src, open(bundleOut, "wb") as dist:
                 header = src.read(32)
