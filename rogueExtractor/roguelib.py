@@ -116,9 +116,9 @@ def extractBundle():
 def deployRogue():
     extractedBundle = homeDir/ ".roguetmp" / "Rogue Bundle"
     jar = extractedBundle / "RogueClient.jar"
-    icon = extractedBundle / "rogue_launch.png"
+    icon = extractedBundle / "rogue-launch.png"
     clientJar = clientDir / "RogueClient.jar"
-    clientIcon = clientDir / "rogue_launch.png"
+    clientIcon = clientDir / "rogue-launch.png"
     java = "javaw" #getJava()
     sep = os.pathsep
     classPath = sep.join([
@@ -168,7 +168,7 @@ def createShortcut(cmd, icon):
 
 def makeBundle():
     bundleFolders = ["libs"]
-    bundleFiles = ["RogueClient.jar", "rogue_launch.png"]
+    bundleFiles = ["RogueClient.jar", "rogue-launch.png"]
     bundleOut = baseDir / "Rogue Bundle.bundol"
     bundleFolder = baseDir / "Rogue Bundle"
     if bundleOut.exists():
