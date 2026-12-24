@@ -23,6 +23,7 @@ localInstall = True
 OS = platform.system()
 clientDir = homeDir / "Rogue Client"
 aliasDir = homeDir / "Applications"
+rogueTmp = Path(tempfile.mkdtemp(prefix="rogue-", dir=Path(homeDir/".roguetmp")))
 
 # Arguments
 if __name__ == "__main__":
@@ -33,8 +34,9 @@ if __name__ == "__main__":
 
     if arguments.globalInstall:
         localInstall = False
-        if not os.geteuid() == 0:
+        if OS != "Windows" and os.geteuid() != 0:
             print("You must run with root privileges to install globally. Rerun this script with sudo, young sprout.")
+            sys.exit(0)
 
 # OS Path logic
 if OS == "Windows":
@@ -77,55 +79,62 @@ def main():
         sys.exit(0)
     else:
         print("Continuing...")
-    if arguments.makeBundle:
-        makeBundle()
-        return
-    extractBundle()
-    deployRogue()
-
+    try:
+        if arguments.makeBundle:
+            makeBundle()
+            return
+        extractBundle()
+        deployRogue()
+    finally:
+        shutil.rmtree(rogueTmp, ignore_errors=True)
 
 def extractBundle():
-    outPath = Path(homeDir / ".roguetmp")
-    bundlePath = homeDir / ".roguetmp" / "Rogue Bundle.bundol"
-    if not outPath.is_dir(): os.mkdir(outPath)
+    outPath = rogueTmp
+    bundlePath = rogueTmp / "Rogue Bundle.bundol"
+    if not outPath.is_dir(): os.mkdir(outPath) # MUST be made earlier in the script during download, or else- obviously, there won't be a bundol in there, dumass.
     if Path(outPath / "Rogue Bundle").is_dir():
-        print("An extracted bundle exists. Assuming elevation just went through, resuming with linking.")
-        return
-    if bundlePath.is_dir():
+        print("An extracted bundle exists. Removing the bundle.")
+        shutil.rmtree(outPath / "Rogue Bundle")
+    if bundlePath.is_file():
         size = bundlePath.stat().st_size
-        with tempfile.TemporaryDirectory(dir=baseDir) as tmp:
-            zipDest = Path(tmp) / "Rogue Bundle.7z"
-            with open(bundlePath, "rb") as bundle, open(zipDest, "wb") as out:
-                bundle.seek(size - 32)
-                header = bundle.read(32)
-                out.write(header)
-                bundle.seek(0)
-                remaining = size - 32
-                while remaining > 0:
-                    chunk = bundle.read(min(1024*1024, remaining))
-                    if not chunk:
-                        break
-                    out.write(chunk)
-                    remaining -= len(chunk)
-            with py7zr.SevenZipFile(zipDest) as archive:
-                archive.extractall(outPath)
+        zipDest = rogueTmp / "Rogue Bundle.7z"
+        with open(bundlePath, "rb") as bundle, open(zipDest, "wb") as out:
+            bundle.seek(size - 32)
+            header = bundle.read(32)
+            out.write(header)
+            bundle.seek(0)
+            remaining = size - 32
+            while remaining > 0:
+                chunk = bundle.read(min(1024*1024, remaining))
+                if not chunk:
+                    break
+                out.write(chunk)
+                remaining -= len(chunk)
+        with py7zr.SevenZipFile(zipDest) as archive:
+            archive.extractall(outPath)
     else:
         print("The bundle's missing, and the extraction can't continue. Aborting.")
         sys.exit(0)
 
 
 def deployRogue():
-    extractedBundle = homeDir / ".roguetmp" / "Rogue Bundle"
+    extractedBundle = rogueTmp / "Rogue Bundle"
     jar = extractedBundle / "RogueClient.jar"
-    icon = extractedBundle / "rogue-launch.png"
+    pngIcon = extractedBundle / "rogue-launch.png"
+    icoIcon = extractedBundle / "rogue-launch.ico"
+    libs = extractedBundle / "libs"
     clientJar = clientDir / "RogueClient.jar"
-    clientIcon = clientDir / "rogue-launch.png"
+    clientpngIcon = clientDir / "rogue-launch.png"
+    clienticoIcon = clientDir / "rogue-launch.ico"
+    clientLibs = clientDir / "libs"
     java = "javaw" #getJava()
-    sep = os.pathsep
-    classPath = sep.join([
-        str(clientJar),
-        str(clientDir / "libs" / "*")
-    ])
+    if libs.exists():
+        classPath = os.pathsep.join([
+            str(clientJar),
+            str(clientLibs / "*")
+        ])
+    else:
+        classPath = str(clientJar)
     launchCmd = [java, "-cp", classPath , "com.rogueclient.Main"]
     if not extractedBundle.exists():
         print("The bundle's missing, the extraction cannot continue. Aborting.")
@@ -134,12 +143,16 @@ def deployRogue():
         print("The required RogueClient.jar missing! Aborting.")
         sys.exit(0)
     clientDir.mkdir(parents=True, exist_ok=True)
-    Path(clientDir/"libs").mkdir(exist_ok=True)
     shutil.copy(jar, clientDir)
-    shutil.copy(icon, clientDir)
-    shutil.copytree(Path(extractedBundle / "libs"), Path(clientDir/"libs"), dirs_exist_ok=True)
-    createShortcut(launchCmd, clientIcon)
-    os.remove(homeDir / ".roguetmp")
+    if OS == "Windows":
+        if icoIcon.exists(): shutil.copy(icoIcon, clientDir)
+        else: print("Icon not found")
+    else:
+        if pngIcon.exists(): shutil.copy(pngIcon, clientDir)
+        else: print("Icon not found")
+    if libs.exists(): clientLibs.mkdir(exist_ok=True); shutil.copytree(libs, clientLibs, dirs_exist_ok=True)
+    else: print("Dependencies not found")
+    createShortcut(launchCmd, clientpngIcon)
 
 def getJava():
     # javaFindCmd = "/usr/libexec/java_home -V" - macos
@@ -169,7 +182,7 @@ def createShortcut(cmd, icon):
 
 def makeBundle():
     bundleFolders = ["libs"]
-    bundleFiles = ["RogueClient.jar", "rogue-launch.png"]
+    bundleFiles = ["RogueClient.jar", "rogue-launch.png", "rogue-launch.ico"]
     bundleOut = baseDir / "Rogue Bundle.bundol"
     bundleFolder = baseDir / "Rogue Bundle"
     if bundleOut.exists():
@@ -187,16 +200,15 @@ def makeBundle():
                 else:
                     print(f"The bundle is missing the optional {file} file.")
         print("Making the compressed bundle...")
-        with tempfile.TemporaryDirectory(dir=baseDir) as tmp:
-            tempArchive = Path(tmp) / "Rogue Bundle.7z"
-            with py7zr.SevenZipFile(tempArchive, "w") as archive:
-                archive.writeall(bundleFolder, arcname="Rogue Bundle")
-            print("Compression finished, writing the final bundle file.")
-            with open(tempArchive, "rb") as src, open(bundleOut, "wb") as dist:
-                header = src.read(32)
-                shutil.copyfileobj(src, dist)
-                dist.write(header)
-            print(f"Bundle created: {bundleOut}")
+        tempArchive = Path(rogueTmp) / "Rogue Bundle.7z"
+        with py7zr.SevenZipFile(tempArchive, "w") as archive:
+            archive.writeall(bundleFolder, arcname="Rogue Bundle")
+        print("Compression finished, writing the final bundle file.")
+        with open(tempArchive, "rb") as src, open(bundleOut, "wb") as dist:
+            header = src.read(32)
+            shutil.copyfileobj(src, dist)
+            dist.write(header)
+        print(f"Bundle created: {bundleOut}")
     else:
         print(
             "Bundle directory missing. Place a bundle directory beside this script before building. \n Aborting."

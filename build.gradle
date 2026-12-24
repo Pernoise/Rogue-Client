@@ -59,6 +59,7 @@ tasks.register('cleanBundle', Sync){
 
     from tasks.jar
     from 'src/main/resources/images/rogue-launch.png'
+    from 'src/main/resources/images/rogue-launch.ico'
     into ('libs'){
 
     from configurations.runtimeClasspath
