@@ -25,12 +25,12 @@ public class ModulesSmokeTest {
 
     static class Ctx implements HudContext {
         long now = 100_000; int fps = 144, ping = 45; double x = 12.4, y = 64, z = -7.6; float yaw = 180;
-        PlayerState st = PlayerState.SPRINTING; ItemView[] armor = new ItemView[4]; List<EffectView> fx = List.of();
+        SprintKeyState st = SprintKeyState.TOGGLED; ItemView[] armor = new ItemView[4]; List<EffectView> fx = List.of();
         Map<String, Integer> counts = new HashMap<>(); boolean[] keys = new boolean[InputKeys.COUNT]; boolean preview;
         public int fps() { return fps; } public long millis() { return now; } public boolean inWorld() { return true; }
         public boolean preview() { return preview; } public int ping() { return ping; }
         public double x() { return x; } public double y() { return y; } public double z() { return z; } public float yaw() { return yaw; }
-        public PlayerState playerState() { return st; } public ItemView armor(int s) { return armor[s]; } public List<EffectView> effects() { return fx; }
+        public SprintKeyState sprintKey() { return st; } public ItemView armor(int s) { return armor[s]; } public List<EffectView> effects() { return fx; }
         public int itemCount(String id) { return counts.getOrDefault(id, 0); } public Object itemIcon(String id) { return "icon:" + id; }
         public boolean keyDown(int k) { return keys[k]; }
     }
@@ -52,8 +52,8 @@ public class ModulesSmokeTest {
     public static void main(String[] a) throws Exception {
         for (HudModule x : List.of(new FpsModule(), new CpsModule(), new KeystrokesModule(), new ArmorStatusModule(), new PotionEffectsModule(), new ClockModule(),
                 new PingModule(), new CoordinatesModule(), new DirectionModule(), new SprintModule(), new ReachModule(), new ComboModule(), new HitCounterModule(),
-                new TotemCounterModule(), new ItemCounterModule(), new MemoryModule(), new CrosshairModule())) hud.register(x);
-        check(hud.modules().size() == 17, "all 17 modules register (no duplicate ids)");
+                new TotemCounterModule(), new MemoryModule(), new CrosshairModule())) hud.register(x);
+        check(hud.modules().size() == 16 && hud.module("items") == null, "16 modules register (Item Counter is gone)");
 
         // ---- helpers ----
         check(HudFormat.direction(0, false, false).equals("S") && HudFormat.direction(180, false, false).equals("N")
@@ -80,12 +80,16 @@ public class ModulesSmokeTest {
         check(r.has("45 ms"), "ping: 45 ms");
         check(r.has("X: 12") && r.has("Y: 64") && r.has("Z: -8"), "coordinates stacked: " + r.texts);
         check(r.has("N"), "direction: N at yaw 180");
-        check(r.has("Sprinting"), "sprint status");
+        check(r.has("Sprint: Toggled"), "sprint status: toggled on");
+        ctx.st = SprintKeyState.HELD; r = render(); check(r.has("Sprint: Held"), "sprint status: held");
+        ctx.st = SprintKeyState.OFF; r = render(); check(r.has("Sprint: Off"), "sprint status: off is shown by default");
         check(r.texts.stream().anyMatch(t -> t.startsWith("Mem: ")), "memory shows usage");
         m("coordinates").option("layout").set("Single line"); r = render();
         check(r.has("12, 64, -8"), "coordinates single line");
-        ctx.st = PlayerState.STANDING; m("sprint").option("showWalking").set(false); r = render();
-        check(m("sprint").bounds[2] == 0, "sprint hides itself when idle and option off");
+        m("sprint").option("showOff").set(false); r = render();
+        check(m("sprint").bounds[2] == 0, "sprint hides itself when off and 'Show when off' is disabled");
+        ctx.st = SprintKeyState.TOGGLED; m("sprint").option("colorize").set(true); r = render();
+        check(r.textColors.contains(0xFF4ADE80), "sprint colour by state");
         m("ping").option("colorByValue").set(true); ctx.ping = 250; r = render();
         check(r.textColors.contains(0xFFFF4D4D), "ping colour by quality (bad = red)");
         ctx.ping = -1; r = render(); check(r.has("- ms"), "unknown ping shows a dash");
@@ -98,14 +102,11 @@ public class ModulesSmokeTest {
         check(r.has("2.50 blocks") && r.has("Combo: 2") && r.has("Hits: 2"), "reach / combo / hits: " + r.texts);
         m("reach").option("decimals").set(1); m("reach").option("label").set(false); r = render(); check(r.has("2.5"), "reach options");
 
-        // ---- icon modules ----
-        only("totems", "items");
-        ctx.counts.put("minecraft:totem_of_undying", 3); ctx.counts.put("minecraft:end_crystal", 64);
+        // ---- totem counter ----
+        only("totems");
+        ctx.counts.put("minecraft:totem_of_undying", 3);
         r = render();
-        check(r.has("x3") && r.has("x64") && r.items.contains("icon:minecraft:totem_of_undying") && r.items.contains("icon:minecraft:end_crystal"), "totem + item counter with icons");
-        m("items").option("item").set("Ender Pearl"); ctx.counts.put("minecraft:ender_pearl", 8); r = render();
-        check(r.has("x8") && r.items.contains("icon:minecraft:ender_pearl"), "item counter follows the chosen item");
-        check(!m("items").option("item").set("Not an item") && m("items").option("item").getChoice().equals("Ender Pearl"), "invalid item choice rejected");
+        check(r.has("x3") && r.items.contains("icon:minecraft:totem_of_undying"), "totem counter with icon");
 
         // ---- potions ----
         only("potions");
@@ -213,7 +214,7 @@ public class ModulesSmokeTest {
             try { menu.openClientPage(x.id); for (int i = 0; i < 3; i++) { Rec t = new Rec(); menu.frame(t, 480, 270, 300, 150, false); } }
             catch (Throwable e) { ok = false; why.append(x.id).append(':').append(e).append(' '); }
         }
-        check(ok, "menu settings open for all 17 modules " + why);
+        check(ok, "menu settings open for all 16 modules " + why);
         menu.openClientPage("crosshair"); r = new Rec(); menu.frame(r, 480, 270, 0, 0, false);
         check(r.has("Shape") && r.has("Opacity (%)") && !r.has("POSITION") && !r.has("BACKGROUND"), "crosshair settings: own options only, no position/style sections");
         menu.openClientPage("keystrokes"); r = new Rec(); menu.frame(r, 480, 270, 0, 0, false);

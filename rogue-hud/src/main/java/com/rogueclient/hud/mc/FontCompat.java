@@ -12,11 +12,17 @@ import net.minecraft.util.Identifier;
  */
 final class FontCompat {
     private static final StyleSpriteSource LAUNCHER = new StyleSpriteSource.Font(Identifier.of("rogueclient_hud", "launcher"));
+    private static final StyleSpriteSource TITLE = new StyleSpriteSource.Font(Identifier.of("rogueclient_hud", "title"));
     private static final StyleSpriteSource LAUNCHER_BOLD = new StyleSpriteSource.Font(Identifier.of("rogueclient_hud", "launcher_bold"));
 
     private FontCompat() {}
 
     static Text style(Text text, String fontName, boolean bold, boolean italic) {
+        if (HudFonts.TITLE.equals(fontName)) { // display font: no synthetic bold, optional italic
+            Style t = Style.EMPTY.withFont(TITLE);
+            if (italic) t = t.withItalic(true);
+            return text.copy().setStyle(t);
+        }
         boolean launcher = HudFonts.LAUNCHER.equals(fontName);
         if (!launcher && !bold && !italic) return text;
         Style st = Style.EMPTY;

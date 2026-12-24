@@ -44,7 +44,6 @@ public final class RogueHudClient implements ClientModInitializer {
         hud.register(new ComboModule());
         hud.register(new HitCounterModule());
         hud.register(new TotemCounterModule());
-        hud.register(new ItemCounterModule());
         hud.register(new MemoryModule());
         CrosshairModule crosshair = new CrosshairModule();
         hud.register(crosshair);

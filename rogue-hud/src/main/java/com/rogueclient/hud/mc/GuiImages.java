@@ -18,6 +18,11 @@ final class GuiImages {
         ctx.drawTexture(RenderPipelines.GUI_TEXTURED, LOGO, x, y, 0f, 0f, w, h, LOGO_PX, LOGO_PX, LOGO_PX, LOGO_PX);
     }
 
+    /** Draws a region (u,v,rw,rh) of a texture of size texW x texH stretched over the box (x,y,w,h). */
+    static void texture(DrawContext ctx, Identifier id, int x, int y, int w, int h, float u, float v, int rw, int rh, int texW, int texH) {
+        ctx.drawTexture(RenderPipelines.GUI_TEXTURED, id, x, y, u, v, w, h, rw, rh, texW, texH);
+    }
+
     static void player(DrawContext ctx, int x1, int y1, int x2, int y2, int size, float mouseX, float mouseY) {
         MinecraftClient mc = MinecraftClient.getInstance();
         if (mc.player == null) return;

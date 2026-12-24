@@ -99,6 +99,25 @@ public class CoreSmokeTest {
             check(sides && (p.g[5][19] != 0 || p.g[5][18] != 0), "radius " + r + ": side borders drawn");
             if (r > 0) check(p.g[0][0] == 0, "radius " + r + ": corner is cut");
         }
+        // ---- title-screen panorama layout ----
+        int[][] screens = {{1920, 1080}, {2560, 1080}, {1024, 768}, {800, 800}, {3440, 1440}, {320, 900}, {1, 1}};
+        boolean inBounds = true, aspectOk = true;
+        for (int[] sc : screens) for (long ms = 0; ms < 400_000; ms += 937) {
+            var f = com.rogueclient.hud.render.PanoramaLayout.at(ms, sc[0], sc[1]);
+            if (f.u() < 0 || f.v() < 0 || f.u() + f.regionW() > 1920.5f || f.v() + f.regionH() > 1080.5f || f.regionW() < 1 || f.regionH() < 1) inBounds = false;
+            if (sc[0] >= 100 && Math.abs(f.regionW() / (double) f.regionH() - sc[0] / (double) sc[1]) > 0.01) aspectOk = false;
+        }
+        check(inBounds, "panorama region always stays inside the texture (any screen shape)");
+        check(aspectOk, "panorama region matches the screen's aspect ratio (cover fit, no stretching)");
+        var p0 = com.rogueclient.hud.render.PanoramaLayout.at(0, 1920, 1080);
+        var pMid = com.rogueclient.hud.render.PanoramaLayout.at(8_000, 1920, 1080);
+        var pNext = com.rogueclient.hud.render.PanoramaLayout.at(20_000, 1920, 1080);
+        check(p0.darkness() == 1f && pMid.darkness() == 0f && p0.image() == 0 && pNext.image() == 1, "panorama: fades in from dark, holds, then switches to image 2");
+        float maxStep = 0; var prev = com.rogueclient.hud.render.PanoramaLayout.at(0, 1920, 1080);
+        for (long ms = 16; ms < 120_000; ms += 16) { var f = com.rogueclient.hud.render.PanoramaLayout.at(ms, 1920, 1080);
+            if (f.image() == prev.image()) maxStep = Math.max(maxStep, Math.abs(f.u() - prev.u()) + Math.abs(f.v() - prev.v())); prev = f; }
+        check(maxStep < 1.0f, "panorama pan is smooth (max step per frame " + maxStep + " px)");
+
         System.out.println(fails == 0 ? "\nALL PASSED" : "\n" + fails + " FAILED");
         System.exit(fails == 0 ? 0 : 1);
     }

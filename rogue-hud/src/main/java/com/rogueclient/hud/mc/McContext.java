@@ -5,7 +5,7 @@ import com.rogueclient.hud.core.HudContext;
 import com.rogueclient.hud.core.HudManager;
 import com.rogueclient.hud.core.InputKeys;
 import com.rogueclient.hud.core.ItemView;
-import com.rogueclient.hud.core.PlayerState;
+import com.rogueclient.hud.core.SprintKeyState;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.ClientPlayNetworkHandler;
 import net.minecraft.client.network.PlayerListEntry;
@@ -18,7 +18,6 @@ import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.registry.Registries;
 import net.minecraft.util.Identifier;
-import net.minecraft.util.math.Vec3d;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -81,14 +80,10 @@ public final class McContext implements HudContext {
     @Override public float yaw() { return mc.player == null ? 0 : mc.player.getYaw(); }
 
     @Override
-    public PlayerState playerState() {
-        PlayerEntity p = mc.player;
-        if (p == null) return PlayerState.STANDING;
-        if (p.getAbilities().flying) return PlayerState.FLYING;
-        if (p.isSneaking()) return PlayerState.SNEAKING;
-        if (p.isSprinting()) return PlayerState.SPRINTING;
-        Vec3d v = p.getVelocity();
-        return v.x * v.x + v.z * v.z > 1.0E-4 ? PlayerState.WALKING : PlayerState.STANDING;
+    public SprintKeyState sprintKey() {
+        if (!mc.options.sprintKey.isPressed()) return SprintKeyState.OFF;
+        // With "toggle sprint" enabled the key stays latched after one press; otherwise it is only true while held.
+        return mc.options.getSprintToggled().getValue() ? SprintKeyState.TOGGLED : SprintKeyState.HELD;
     }
 
     @Override public ItemView armor(int slot) { return slot >= 0 && slot < 4 ? armor[slot] : null; }

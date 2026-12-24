@@ -20,7 +20,8 @@ public interface HudContext {
     default double y() { return 0; }
     default double z() { return 0; }
     default float yaw() { return 0; }
-    default PlayerState playerState() { return PlayerState.STANDING; }
+    /** Whether sprint is currently toggled on (toggle-sprint option), held, or off. */
+    default SprintKeyState sprintKey() { return SprintKeyState.OFF; }
     /** Armor piece for slot 0=head, 1=chest, 2=legs, 3=feet; null when the slot is empty. */
     default ItemView armor(int slot) { return null; }
     default List<EffectView> effects() { return List.of(); }

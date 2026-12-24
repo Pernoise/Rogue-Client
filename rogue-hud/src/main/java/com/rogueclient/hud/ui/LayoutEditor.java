@@ -120,10 +120,10 @@ public final class LayoutEditor {
 
     // ---- character ----
 
-    /** The player model, standing right of centre so it stays clear of the default HUD positions at the edges. */
+    /** The player model, standing well right of centre so it stays clear of the default HUD positions. */
     private void drawCharacter(Ui ui, int sw, int sh) {
-        int bh = Math.min(sh * 55 / 100, 260), bw = bh * 7 / 10;
-        int cx = sw * 68 / 100, y2 = sh * 82 / 100;
+        int bh = Math.min(sh * 40 / 100, 190), bw = bh * 7 / 10;
+        int cx = sw * 80 / 100, y2 = sh * 78 / 100;
         ui.player(cx - bw / 2, y2 - bh, cx + bw / 2, y2, bh * 3 / 7);
     }
 
