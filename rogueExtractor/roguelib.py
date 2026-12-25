@@ -23,6 +23,7 @@ localInstall = True
 OS = platform.system()
 clientDir = homeDir / "Rogue Client"
 aliasDir = homeDir / "Applications"
+Path(homeDir/".roguetmp").mkdir(exist_ok=True)
 rogueTmp = Path(tempfile.mkdtemp(prefix="rogue-", dir=Path(homeDir/".roguetmp")))
 
 # Arguments
@@ -36,6 +37,7 @@ if __name__ == "__main__":
         localInstall = False
         if OS != "Windows" and os.geteuid() != 0:
             print("You must run with root privileges to install globally. Rerun this script with sudo, young sprout.")
+            shutil.rmtree(rogueTmp, ignore_errors=True)
             sys.exit(0)
 
 # OS Path logic
@@ -76,6 +78,7 @@ def main():
     abort = input("Enter anything to abort the script, 1 to proceed.\n")
     if abort != "1":
         print("Aborting.")
+        shutil.rmtree(rogueTmp, ignore_errors=True)
         sys.exit(0)
     else:
         print("Continuing...")
@@ -113,7 +116,7 @@ def extractBundle():
         with py7zr.SevenZipFile(zipDest) as archive:
             archive.extractall(outPath)
     else:
-        print("The bundle's missing, and the extraction can't continue. Aborting.")
+        print("The bundle's missing, and the extraction can't continue. \n Aborting.")
         sys.exit(0)
 
 
@@ -128,7 +131,7 @@ def deployRogue():
     clienticoIcon = clientDir / "rogue-launch.ico"
     clientLibs = clientDir / "libs"
     java = "javaw" #getJava()
-    if libs.exists():
+    if libs.is_dir():
         classPath = os.pathsep.join([
             str(clientJar),
             str(clientLibs / "*")
@@ -137,10 +140,10 @@ def deployRogue():
         classPath = str(clientJar)
     launchCmd = [java, "-cp", classPath , "com.rogueclient.Main"]
     if not extractedBundle.exists():
-        print("The bundle's missing, the extraction cannot continue. Aborting.")
+        print("The bundle's missing, the extraction cannot continue. \n Aborting.")
         sys.exit(0)
     if not jar.exists():
-        print("The required RogueClient.jar missing! Aborting.")
+        print("The required RogueClient.jar missing! \n Aborting.")
         sys.exit(0)
     clientDir.mkdir(parents=True, exist_ok=True)
     shutil.copy(jar, clientDir)
@@ -150,7 +153,7 @@ def deployRogue():
     else:
         if pngIcon.exists(): shutil.copy(pngIcon, clientDir)
         else: print("Icon not found")
-    if libs.exists(): clientLibs.mkdir(exist_ok=True); shutil.copytree(libs, clientLibs, dirs_exist_ok=True)
+    if libs.is_dir(): shutil.copytree(libs, clientLibs, dirs_exist_ok=True)
     else: print("Dependencies not found")
     if OS == "Windows" and icoIcon.exists():
         createShortcut(launchCmd, clienticoIcon)
@@ -178,12 +181,37 @@ def getJava():
         sys.exit(0)
 
 def createShortcut(cmd, icon = None):
+    cmd = [str(a) for a in cmd]
+    icon = Path(icon) if icon else None
     if OS == "Windows":
         return
     if OS == "Darwin":
         return
     if OS == "Linux":
-        return
+       lines = [
+           "[Desktop Entry]"
+           "Type=Application",
+           "Name=Rogue Client",
+           "Comment=Open Rogue Client",
+           f"Exec= " " ".join(_desktopQuote(a) for a in cmd)
+           f"Path={clientDir}",
+           "Terminal=false",
+           "Categories=Game;",
+       ]
+       if icon.exists():
+            lines.append(f"Icon={icon}")
+        content = "\n".join(lines) + "\n"
+       targets = [aliasDir]
+       created, failed = [], []
+       for folder in targets:
+
+
+
+def _desktopQuote(arg):
+    # im going to be honest, i copypasted this from a forum, cause what the heck is this ;-;
+    for c in '\\"`$':
+        arg = arg.replace(c, "\\" + c)
+    return '"' + arg.replace("\\", "\\\\").replace("%", "%%") + '"'
 
 def makeBundle():
     bundleFolders = ["libs"]
@@ -191,7 +219,7 @@ def makeBundle():
     bundleOut = baseDir / "Rogue Bundle.bundol"
     bundleFolder = baseDir / "Rogue Bundle"
     if bundleOut.exists():
-        print("An output bundle already exists. Remove it before building another. Aborting.")
+        print("An output bundle already exists. Remove it before building another. \n Aborting.")
         sys.exit(0)
     if bundleFolder.is_dir():
         for folder in bundleFolders:
@@ -200,7 +228,7 @@ def makeBundle():
         for file in bundleFiles:
             if not (bundleFolder / file).exists():
                 if file == "RogueClient.jar":
-                    print("RogueClient.jar is required to build the bundle. It's missing. Aborting.")
+                    print("RogueClient.jar is required to build the bundle. It's missing. \n Aborting.")
                     sys.exit(0)
                 else:
                     print(f"The bundle is missing the optional {file} file.")
@@ -209,15 +237,19 @@ def makeBundle():
         with py7zr.SevenZipFile(tempArchive, "w") as archive:
             archive.writeall(bundleFolder, arcname="Rogue Bundle")
         print("Compression finished, writing the final bundle file.")
-        with open(tempArchive, "rb") as src, open(bundleOut, "wb") as dist:
-            header = src.read(32)
-            shutil.copyfileobj(src, dist)
-            dist.write(header)
+        bundlePiece = bundleOut.with_suffix(".part")
+        try:
+            with open(tempArchive, "rb") as src, open(bundlePiece, "wb") as dist:
+                header = src.read(32)
+                shutil.copyfileobj(src, dist)
+                dist.write(header)
+            bundlePiece.replace(bundleOut)
+        except BaseException:
+            bundlePiece.unlink(missing_ok=True)
+            raise
         print(f"Bundle created: {bundleOut}")
     else:
-        print(
-            "Bundle directory missing. Place a bundle directory beside this script before building. \n Aborting."
-        )
+        print("Bundle directory missing. Place a bundle directory beside this script before building. \n Aborting.")
         sys.exit(0)
 
 # Returns a formatted string that points to assets/resources.
