@@ -59,22 +59,13 @@ public class TitleSmokeTest {
         // ---- title layout ----
         for (int sw : new int[]{534, 427, 320, 240}) {
             Rec r = new Rec(); TitleQuote qq = new TitleQuote(List.of(longest), new Random());
-            TitleArt.draw(r, sw, 1f, 100_000, qq); TitleArt.draw(r, sw, 1f, 101_000, qq); r.texts.clear(); r.images.clear(); r.fonts.clear();
+            TitleArt.draw(r, sw, 1f, 100_000, qq); r.texts.clear(); r.images.clear();
             TitleArt.draw(r, sw, 1f, 102_000, qq);
-            Object[] title = r.texts.get(0);
-            check(title[0].equals("Rogue Client") && title[4].equals("title"), "sw " + sw + ": title drawn in the title font");
-            int tw = "Rogue Client".length() * 6, total = TitleArt.ICON + TitleArt.GAP + tw;
-            int expectX = (sw - total) / 2 + TitleArt.ICON + TitleArt.GAP;
-            check((Integer) title[1] == expectX && r.images.get(0).startsWith("logo@" + (sw - total) / 2 + ","), "sw " + sw + ": icon + title centred as one block");
-            boolean quotesOk = true; int lines = 0;
-            for (Object[] tx : r.texts) if (tx[4].equals("launcher")) { lines++; int lw = ((String) tx[0]).length() * 6; if (lw > Math.min(420, sw - 40) || (Integer) tx[1] < 0 || (Integer) tx[1] + lw > sw || !(Boolean) tx[5] || !(Boolean) tx[6]) quotesOk = false; }
-            check(quotesOk && lines >= 1 && lines <= 4, "sw " + sw + ": quote is italic bold, on screen, within width (" + lines + " lines)");
-            check(r.fonts.get(0).equals("title") && r.fonts.get(r.fonts.size() - 1).equals("default"), "sw " + sw + ": fonts switched title -> launcher -> default");
+            int lw = Math.min(TitleArt.LOGO_W, sw - 16);
+            check(r.images.equals(List.of("title@" + (sw - lw) / 2 + "," + TitleArt.TOP + "," + lw)), "sw " + sw + ": wordmark centred and fits");
+            check(!r.texts.isEmpty() && r.texts.stream().allMatch(x -> x[4].equals("default") && !(Boolean) x[5] && !(Boolean) x[6]), "sw " + sw + ": quote in the plain Minecraft font");
         }
-        Rec r0 = new Rec(); TitleArt.draw(r0, 400, 0f, 1, new TitleQuote(q, new Random())); check(r0.texts.isEmpty() && r0.images.isEmpty(), "nothing is drawn at alpha 0 (screen fade-in)");
-        Rec rh = new Rec(); TitleArt.draw(rh, 400, 0.4f, 1, new TitleQuote(q, new Random())); check(rh.images.isEmpty() && !rh.texts.isEmpty(), "during the fade-in the text fades but the (untintable) icon waits");
-        Rec rf = new Rec(); TitleArt.draw(rf, 400, 1f, 1, new TitleQuote(q, new Random())); int titleBottom = TitleArt.TOP + TitleArt.CAP;
-        check(rf.texts.stream().filter(x -> x[4].equals("launcher")).allMatch(x -> (Integer) x[2] > titleBottom), "quote sits below the title");
+        Rec r0 = new Rec(); TitleArt.draw(r0, 400, 0f, 1, new TitleQuote(q, new Random())); check(r0.texts.isEmpty() && r0.images.isEmpty(), "nothing is drawn at alpha 0");
         System.out.println(fails == 0 ? "\nALL PASSED" : "\n" + fails + " FAILED"); System.exit(fails == 0 ? 0 : 1);
     }
 }

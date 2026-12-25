@@ -11,9 +11,15 @@ final class GuiImages {
     private static final Identifier LOGO = Identifier.of("rogueclient_hud", "textures/gui/logo.png");
     private static final int LOGO_PX = 96;
 
+    private static final Identifier TITLE = Identifier.of("rogueclient_hud", "textures/gui/title_logo.png");
+
     private GuiImages() {}
 
     static void image(DrawContext ctx, String name, int x, int y, int w, int h) {
+        if ("title".equals(name)) {
+            texture(ctx, TITLE, x, y, w, h, 0f, 0f, 720, 63, 720, 63);
+            return;
+        }
         if (!"logo".equals(name)) return;
         ctx.drawTexture(RenderPipelines.GUI_TEXTURED, LOGO, x, y, 0f, 0f, w, h, LOGO_PX, LOGO_PX, LOGO_PX, LOGO_PX);
     }
