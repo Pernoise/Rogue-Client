@@ -152,7 +152,12 @@ def deployRogue():
         else: print("Icon not found")
     if libs.exists(): clientLibs.mkdir(exist_ok=True); shutil.copytree(libs, clientLibs, dirs_exist_ok=True)
     else: print("Dependencies not found")
-    createShortcut(launchCmd, clientpngIcon)
+    if OS == "Windows" and icoIcon.exists():
+        createShortcut(launchCmd, clienticoIcon)
+    elif pngIcon.exists():
+        createShortcut(launchCmd, clientpngIcon)
+    else:
+        createShortcut(launchCmd)
 
 def getJava():
     # javaFindCmd = "/usr/libexec/java_home -V" - macos
@@ -172,7 +177,7 @@ def getJava():
         print("Unknown OS!")
         sys.exit(0)
 
-def createShortcut(cmd, icon):
+def createShortcut(cmd, icon = None):
     if OS == "Windows":
         return
     if OS == "Darwin":
