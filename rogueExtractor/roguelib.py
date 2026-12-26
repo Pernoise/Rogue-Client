@@ -1,4 +1,5 @@
 import os
+import shlex
 import sys
 import py7zr
 import shutil
@@ -193,10 +194,39 @@ def createShortcut(cmd, icon = None):
         link0 = shell.CreateShortcut(str(f0))
         link1 = shell.CreateShortcut(str(f1))
         link0.TargetPath, link1.TargetPath =  cmd[0]
-
+        link0.Arguments, link1.Arguments = subprocess.list2cmdline(cmd[1:])
+        link0.WorkingDirectory, link1.WorkingDirectory = str(clientDir)
+        link0.Description, link1.Description = "Rogue Client"
+        if icon.exists and icon is not None:
+            link0.IconLocation, link1.IconLocation = str(icon)
+        link0.Save()
+        link1.Save()
 
     if OS == "Darwin":
-        return
+        app = aliasDir / "Rogue Client.app"
+        if app.exists():
+            shutil.rmtree(app)
+        macOSDir = app / "Contents" / "MacOS"
+        resourceDir = app / "Contents" / "Resources"
+        macOSDir.mkdir(parents=True)
+        resourceDir.mkdir(parents=True)
+        launcher = macOSDir / "launcher"
+        launcher.write_text(f"#!/bin/sh\ncd {shlex.quote(str(clientDir))}\nexec {shlex.join(cmd)}\n")
+        launcher.chmod(0o755)
+        plist = {
+            "CFBundleName": "Rogue Client",
+            "CFBundleDisplayName": "Rogue Client",
+            "CFBundleIdentifier": "com.rogueclient.launcher",
+            "CFBundleVersion": "1.0",
+            "CFBundleShortVersionString": "1.0",
+            "CFBundleExecutable": "launcher",
+            "CFBundlePackageType": "APPL",
+        }
+        if icon.exists():
+            icns = resourceDir / "icon.icns"
+            r = subprocess.run(["sips", "-s", "format", "icns", str(icon), "--out", str(icns)])
+            if r.returncode == 0 and icns.exists():
+                plist["CFBundleIconFile"] = "icon"
     if OS == "Linux":
        lines = [
            "[Desktop Entry]",
