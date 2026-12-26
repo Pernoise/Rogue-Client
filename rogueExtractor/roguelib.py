@@ -18,7 +18,6 @@ from pathlib import Path
 
 baseDir = Path(__file__).parent
 homeDir = Path.home()
-debugLevel = 0
 localInstall = True
 OS = platform.system()
 clientDir = homeDir / "Rogue Client"
@@ -182,28 +181,43 @@ def getJava():
 
 def createShortcut(cmd, icon = None):
     cmd = [str(a) for a in cmd]
-    icon = Path(icon) if icon else None
     if OS == "Windows":
-        return
+        import win32com.client
+        import pywintypes
+        shell = win32com.client.Dispatch("WScript.Shell")
+        desktopDir = Path(shell.SpecialFolders("Desktop" if localInstall else "AllUsersDesktop"))
+        aliasDir.mkdir(parents=True, exist_ok=True)
+        desktopDir.mkdir(parents=True, exist_ok=True)
+        f0 = desktopDir / "Rogue Client.lnk"
+        f1 = aliasDir / "Rogue Client.lnk"
+        link0 = shell.CreateShortcut(str(f0))
+        link1 = shell.CreateShortcut(str(f1))
+        link0.TargetPath, link1.TargetPath =  cmd[0]
+
+
     if OS == "Darwin":
         return
     if OS == "Linux":
        lines = [
-           "[Desktop Entry]"
+           "[Desktop Entry]",
            "Type=Application",
            "Name=Rogue Client",
            "Comment=Open Rogue Client",
-           f"Exec= " " ".join(_desktopQuote(a) for a in cmd)
+           f"Exec={' '.join(_desktopQuote(a) for a in cmd)}",
            f"Path={clientDir}",
            "Terminal=false",
            "Categories=Game;",
        ]
-       if icon.exists():
-            lines.append(f"Icon={icon}")
-        content = "\n".join(lines) + "\n"
-       targets = [aliasDir]
-       created, failed = [], []
-       for folder in targets:
+       if icon is not None and icon.exists():
+           lines.append(f"Icon={icon}")
+       content = "\n".join(lines) + "\n"
+
+       aliasDir.mkdir(parents=True, exist_ok=True)
+       f = aliasDir / "rogue-client.desktop"
+       if f.exists():
+           os.remove(f)
+       f.write_text(content, encoding="utf-8")
+       f.chmod(0o755)
 
 
 
