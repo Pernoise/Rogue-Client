@@ -94,6 +94,7 @@ def main():
 def extractBundle():
     outPath = rogueTmp
     bundlePath = rogueTmp / "Rogue Bundle.bundol"
+    bundlePath = baseDir / "Rogue Bundle.bundol"
     if not outPath.is_dir(): os.mkdir(outPath) # MUST be made earlier in the script during download, or else- obviously, there won't be a bundol in there, dumass.
     if Path(outPath / "Rogue Bundle").is_dir():
         print("An extracted bundle exists. Removing the bundle.")
@@ -130,7 +131,8 @@ def deployRogue():
     clientpngIcon = clientDir / "rogue-launch.png"
     clienticoIcon = clientDir / "rogue-launch.ico"
     clientLibs = clientDir / "libs"
-    java = "javaw" #getJava()
+    modules = "javafx.controls,javafx.fxml,javafx.media,javafx.swing"
+    java = getJava()
     if libs.is_dir():
         classPath = os.pathsep.join([
             str(clientJar),
@@ -138,7 +140,7 @@ def deployRogue():
         ])
     else:
         classPath = str(clientJar)
-    launchCmd = [java, "-cp", classPath , "com.rogueclient.Main"]
+    launchCmd = [java, "--module-path", clientLibs, "--add-modules", modules, "-cp", classPath , "com.rogueclient.Main"]
     if not extractedBundle.exists():
         print("The bundle's missing, the extraction cannot continue. \n Aborting.")
         sys.exit(0)
@@ -164,18 +166,15 @@ def deployRogue():
 
 def getJava():
     # javaFindCmd = "/usr/libexec/java_home -V" - macos
-    candidates = set()
     if OS == "Windows":
-        if shutil.which("javaw"):
-            candidates.add(shutil.which("javaw"))
-        return candidates
+        java = shutil.which("javaw")
+        return java
     if OS == "Linux":
-        if shutil.which("java"):
-            candidates.add(shutil.which("java"))
-        return candidates
+        java = shutil.which("java")
+        return java
     if OS == "Darwin":
-        candidates.add(subprocess.run(["/usr/libexec/java_home -V"]))
-        return candidates
+        java = subprocess.run(["/usr/libexec/java_home -V"]) #-issue searcher flagged
+        return java
     else:
         print("Unknown OS!")
         sys.exit(0)
@@ -191,6 +190,8 @@ def createShortcut(cmd, icon = None):
         desktopDir.mkdir(parents=True, exist_ok=True)
         f0 = desktopDir / "Rogue Client.lnk"
         f1 = aliasDir / "Rogue Client.lnk"
+        if f0.exists(): os.remove(f0)
+        if f1.exists(): os.remove(f1)
         link0 = shell.CreateShortcut(str(f0))
         link1 = shell.CreateShortcut(str(f1))
         link0.TargetPath, link1.TargetPath =  cmd[0]
@@ -234,7 +235,6 @@ def createShortcut(cmd, icon = None):
            "Name=Rogue Client",
            "Comment=Open Rogue Client",
            f"Exec={' '.join(_desktopQuote(a) for a in cmd)}",
-           f"Path={clientDir}",
            "Terminal=false",
            "Categories=Game;",
        ]
@@ -252,7 +252,7 @@ def createShortcut(cmd, icon = None):
 
 
 def _desktopQuote(arg):
-    # im going to be honest, i copypasted this from a forum, cause what the heck is this ;-;
+    # im going to be honest, i copypasted this, cause what the heck is this ;-;
     for c in '\\"`$':
         arg = arg.replace(c, "\\" + c)
     return '"' + arg.replace("\\", "\\\\").replace("%", "%%") + '"'
