@@ -1,0 +1,15 @@
+{
+  "required": false,
+  "minVersion": "0.8",
+  "package": "com.rogueclient.hud.mc.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "TitleBackgroundMixin",
+    "LogoDrawerMixin",
+    "SplashTextMixin",
+    "ButtonMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 0
+  }
+}

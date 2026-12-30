@@ -56,6 +56,12 @@ public class NewsPanel extends VBox {
     private void rebuildCards() {
         cards.getChildren().clear();
         cards.getChildren().addAll(
+            newsCard("25/12/2026", "New Rogue HUD is now installed automatically on Minecraft 1.21.11."),
+            newsCard("25/12/2026", "HUD modules include FPS, CPS, clock, keystrokes, coordinates, armor and potion effects."),
+            newsCard("25/12/2026", "Press Right Shift in game to open the mod menu and drag your HUD with the layout editor."),
+            newsCard("25/12/2026", "New title screen with JetBrains Mono and launcher-style buttons."),
+            newsCard("25/12/2026", "Old HUD mods are removed automatically to prevent overlapping displays."),
+            newsCard("25/12/2026", "Launcher customization: change colors and fonts with a live preview."),
             newsCard("17/08/2026", "Rogue Client is officially out of beta — v1.0 released."),
             newsCard("17/08/2026", "Full version support added: every Minecraft version from 1.21.3 through 26.2 is now playable."),
             newsCard("17/08/2026", "HUD management now built in."),

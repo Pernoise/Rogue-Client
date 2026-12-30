@@ -1,36 +1,33 @@
 package com.rogueclient;
 
 import java.io.InputStream;
-import java.net.URI;
 import java.nio.file.*;
 import java.util.function.Consumer;
 import java.util.jar.JarEntry;
 import java.util.jar.JarFile;
 
 /**
- * Ships a per-version "default modpack" (mods + config) inside the launcher's own
- * resources at /defaultmodpack/{mcVersion}/mods and /defaultmodpack/{mcVersion}/config,
- * and copies it into the game directory before every launch of that version. Overwrites
- * on every run by design - "always launches with these mods and this config" means the
- * bundled copy is the source of truth, not a one-time seed the player can drift away from.
- *
- * To add a pack: drop files into
- *   src/main/resources/defaultmodpack/<mcVersion>/mods/*.jar
- *   src/main/resources/defaultmodpack/<mcVersion>/config/...
- * and rebuild - there's no separate registration step, presence of the folder is enough.
+ * Copies the bundled pack at /defaultmodpack/{mcVersion}/{mods,config} into the game
+ * directory before every launch. The bundled copy is the source of truth.
  */
 public class DefaultModpackManager {
 
     private static final String RESOURCE_ROOT = "defaultmodpack";
 
-    /** No-ops silently if this version has no bundled pack, so it's safe to call for every launch. */
+    /** 1.21.11 mods replaced by the Rogue HUD, plus older builds of the HUD itself. */
+    private static final String[] RETIRED = {
+        "hudmanager-*.jar", "simple-hud-enhanced*.jar", "ukus-armor-hud-*.jar",
+        "inventoryhud.fabric*.jar", "RogueClient-HUD-*.jar"
+    };
+
     public static void installFor(String mcVersion, Path gameDir, Consumer<String> log) {
         try {
             String prefix = RESOURCE_ROOT + "/" + mcVersion + "/";
             java.net.URL root = DefaultModpackManager.class.getClassLoader().getResource(prefix);
-            if (root == null) return; // no default pack bundled for this version
+            if (root == null) return;
 
             log.accept("Syncing default modpack for " + mcVersion + "...");
+            removeRetired(mcVersion, gameDir, log);
 
             if ("jar".equals(root.getProtocol())) {
                 installFromJar(prefix, gameDir, log);
@@ -40,14 +37,26 @@ public class DefaultModpackManager {
 
             log.accept("Default modpack synced.");
         } catch (Exception e) {
-            // A broken/missing pack shouldn't block launching the game entirely.
             log.accept("Could not sync default modpack: " + e.getMessage());
         }
     }
 
+    private static void removeRetired(String mcVersion, Path gameDir, Consumer<String> log) throws Exception {
+        Path mods = gameDir.resolve("mods");
+        if (!mcVersion.equals("1.21.11") || !Files.isDirectory(mods)) return;
+        for (String glob : RETIRED) {
+            try (var files = Files.newDirectoryStream(mods, glob)) {
+                for (Path file : files) {
+                    Files.delete(file);
+                    log.accept("  removed " + file.getFileName());
+                }
+            }
+        }
+    }
+
     private static void installFromJar(String prefix, Path gameDir, Consumer<String> log) throws Exception {
-        URI jarUri = DefaultModpackManager.class.getProtectionDomain().getCodeSource().getLocation().toURI();
-        Path jarPath = Paths.get(jarUri);
+        Path jarPath = Paths.get(DefaultModpackManager.class.getProtectionDomain()
+                .getCodeSource().getLocation().toURI());
 
         try (JarFile jar = new JarFile(jarPath.toFile())) {
             var entries = jar.entries();
@@ -55,7 +64,7 @@ public class DefaultModpackManager {
                 JarEntry entry = entries.nextElement();
                 if (entry.isDirectory() || !entry.getName().startsWith(prefix)) continue;
 
-                String relative = entry.getName().substring(prefix.length()); // e.g. "mods/foo.jar"
+                String relative = entry.getName().substring(prefix.length());
                 Path dest = resolveDest(gameDir, relative);
                 if (dest == null) continue;
 
@@ -84,10 +93,9 @@ public class DefaultModpackManager {
         }
     }
 
-    /** Only "mods/" and "config/" are recognized top-level folders inside a pack; anything else is skipped. */
+    /** Only "mods/" and "config/" are recognized inside a pack. */
     private static Path resolveDest(Path gameDir, String relative) {
-        if (relative.startsWith("mods/")) return gameDir.resolve(relative);
-        if (relative.startsWith("config/")) return gameDir.resolve(relative);
+        if (relative.startsWith("mods/") || relative.startsWith("config/")) return gameDir.resolve(relative);
         return null;
     }
 }

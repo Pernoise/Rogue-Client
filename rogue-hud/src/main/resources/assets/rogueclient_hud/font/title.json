@@ -1,0 +1,6 @@
+{
+  "providers": [
+    { "type": "ttf", "file": "rogueclient_hud:jetbrainsmono-bold.ttf", "shift": [0.0, 0.0], "size": 28.0, "oversample": 4.0 },
+    { "type": "reference", "id": "minecraft:default" }
+  ]
+}

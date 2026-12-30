@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "id": "rogueclient_hud",
+  "version": "${version}",
+  "name": "Rogue Client HUD",
+  "description": "Modular, customizable PvP HUD for Rogue Client.",
+  "authors": ["Syndicate Software"],
+  "contact": { "homepage": "https://rogue.pernoise.workers.dev/", "sources": "https://github.com/Pernoise/Rogue-Client" },
+  "license": "See LICENSE",
+  "environment": "client",
+  "entrypoints": { "client": ["com.rogueclient.hud.mc.RogueHudClient"] },
+  "mixins": ["rogueclient_hud.mixins.json"],
+  "depends": {
+    "fabricloader": ">=0.17.3",
+    "minecraft": "~${mc}",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}
